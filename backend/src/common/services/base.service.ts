@@ -4,6 +4,10 @@ import { BaseRepository } from '../repositories/base.repository';
 export abstract class BaseService<T> {
   constructor(protected readonly repository: BaseRepository<T>) {}
 
+  async findById(id: string): Promise<T | null> {
+    return this.repository.findById(id);
+  }
+
   async findByIdOrFail(id: string): Promise<T> {
     const entity = await this.repository.findById(id);
 
@@ -14,5 +18,7 @@ export abstract class BaseService<T> {
     return entity;
   }
 
-  protected abstract get entityName(): string;
+  protected get entityName(): string {
+    return 'Entity';
+  }
 }

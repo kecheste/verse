@@ -2,15 +2,35 @@ import { Module } from '@nestjs/common';
 import { APP_FILTER, APP_GUARD, APP_INTERCEPTOR } from '@nestjs/core';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { LoggerModule } from 'nestjs-pino';
+import crypto from 'node:crypto';
 import { AppConfigModule } from './config/config.module';
 import { MongodbModule } from './database/mongodb/mongodb.module';
+import { RedisModule } from './database/redis/redis.module';
 import { GlobalExceptionFilter } from './common/filters/http-exception.filter';
 import { ResponseInterceptor } from './common/interceptors/response.interceptor';
 import { JwtAuthGuard } from './common/guards/auth.guard';
+import { TransactionHelper } from './common/utils/transaction.helper';
+
+// Feature Modules
 import { AuthModule } from './modules/auth/auth.module';
 import { UsersModule } from './modules/users/users.module';
+import { WorkspacesModule } from './modules/workspaces/workspaces.module';
+import { MembersModule } from './modules/members/members.module';
+import { InvitationsModule } from './modules/invitations/invitations.module';
+import { AlbumsModule } from './modules/albums/albums.module';
+import { SongsModule } from './modules/songs/songs.module';
+import { LyricsModule } from './modules/lyrics/lyrics.module';
+import { CommentsModule } from './modules/comments/comments.module';
+import { VersionsModule } from './modules/versions/versions.module';
+import { StorageModule } from './modules/storage/storage.module';
+import { UploadsModule } from './modules/uploads/uploads.module';
+import { AudioModule } from './modules/audio/audio.module';
+import { TasksModule } from './modules/tasks/tasks.module';
+import { NotificationsModule } from './modules/notifications/notifications.module';
 import { HealthModule } from './modules/health/health.module';
-import { TransactionHelper } from './common/utils/transaction.helper';
+import { QueuesModule } from './queues/queues.module';
+import { RealtimeModule } from './websocket/realtime.module';
+import { YjsModule } from './yjs/yjs.module';
 
 @Module({
   imports: [
@@ -38,8 +58,25 @@ import { TransactionHelper } from './common/utils/transaction.helper';
       },
     ]),
     MongodbModule,
+    RedisModule,
+    QueuesModule,
+    RealtimeModule,
+    YjsModule,
     AuthModule,
     UsersModule,
+    WorkspacesModule,
+    MembersModule,
+    InvitationsModule,
+    AlbumsModule,
+    SongsModule,
+    LyricsModule,
+    CommentsModule,
+    VersionsModule,
+    StorageModule,
+    UploadsModule,
+    AudioModule,
+    TasksModule,
+    NotificationsModule,
     HealthModule,
   ],
   providers: [
