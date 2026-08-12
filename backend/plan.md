@@ -2322,3 +2322,779 @@ Song
 ├── Audio
 │
 └── Analysis
+
+This is the foundation for the future Verse editor.
+
+77. DO NOT OVERENGINEER MONGODB
+
+Do not create dozens of collections just because the conceptual model has many entities.
+
+Use embedded documents where the data is naturally bounded and queried together.
+
+Use separate collections where:
+
+data grows independently
+data is frequently queried
+data needs independent lifecycle
+data requires independent indexing
+data is versioned
+data is collaborative
+
+Document why a decision was made.
+
+78. DATABASE INDEX REVIEW
+
+Audit all current indexes.
+
+For each index document:
+
+query it supports
+expected cardinality
+uniqueness
+write overhead
+
+Remove redundant indexes.
+
+Add missing indexes.
+
+Do not add indexes simply because a field exists.
+
+79. N+1 REVIEW
+
+Inspect:
+
+songs
+
+comments
+
+members
+
+notifications
+
+activity
+
+versions
+
+Search for N+1 query patterns.
+
+Use:
+
+projection
+
+batch queries
+
+aggregation
+
+population only where appropriate
+
+Do not blindly use .populate() everywhere.
+
+80. API PERFORMANCE
+
+Review all endpoints for:
+
+unbounded queries
+
+large documents
+
+large lyric payloads
+
+large comment trees
+
+large activity logs
+
+large version payloads
+
+large music notation documents
+
+Set appropriate limits.
+
+81. LARGE MUSICAL DOCUMENTS
+
+Do not return full song history when requesting the current song.
+
+Example:
+
+GET /songs/:id
+
+should return current state.
+
+Version history should be separate.
+
+Likewise:
+
+GET /songs/:id/analysis
+
+should return summary/paginated insights.
+
+Do not return megabytes of analysis data by default.
+
+82. ANALYSIS API
+
+Implement:
+
+POST /api/v1/songs/:songId/analyze
+
+GET /api/v1/songs/:songId/analysis
+
+GET /api/v1/songs/:songId/analysis/:analysisId
+
+GET /api/v1/songs/:songId/insights
+
+The frontend should be able to:
+
+start analysis
+
+check status
+
+retrieve results
+
+retrieve insights
+
+83. ANALYSIS FILTERING
+
+Support:
+
+category
+
+severity
+
+type
+
+revision
+
+Example:
+
+GET /songs/:id/insights?category=PROSODY
+
+GET /songs/:id/insights?severity=WARNING
+
+84. ANALYSIS SHOULD BE REVISION-AWARE
+
+If a songwriter changes lyrics:
+
+the old analysis should remain attached to the old revision.
+
+Do not pretend it applies to the new lyrics.
+
+New revision:
+
+new input hash
+
+new analysis
+
+old analysis remains historical.
+
+85. FUTURE REALTIME INTEGRATION
+
+Analysis results should be publishable as events.
+
+Example:
+
+SongAnalysisCompletedEvent
+
+The realtime layer can eventually broadcast:
+
+song.analysis.completed
+
+But the analysis module must not depend directly on Socket.IO.
+
+Use an application event.
+
+86. FUTURE FRONTEND INTEGRATION
+
+The frontend will eventually provide:
+
+lyric editor
+chord editor
+piano roll
+staff notation
+waveform
+analysis panel
+suggestions
+collaboration
+presence
+
+The backend must expose clean APIs without coupling itself to frontend implementation details.
+
+87. TESTING
+
+Add tests for:
+
+LyricAnalyzer
+
+SyllableAnalyzer
+
+RhymeAnalyzer
+
+ProsodyAnalyzer
+
+StructureAnalyzer
+
+MelodyAnalyzer
+
+HarmonyAnalyzer
+
+LyricMelodyAnalyzer
+
+RuleEngine
+
+InsightGenerator
+
+AnalysisPipeline
+
+MusicXMLImporter
+
+MusicXMLExporter
+
+ApiClient
+
+AIProvider
+
+Bruno API flows
+
+88. PROPERTY-BASED TESTING WHERE USEFUL
+
+For musical transformations test invariants.
+
+Example:
+
+Transposing a melody should preserve:
+
+rhythmic intervals
+
+note durations
+
+relative intervals
+
+while changing absolute pitch.
+
+For tempo changes:
+
+symbolic durations should remain unchanged.
+
+For lyric normalization:
+
+semantic content should not be unexpectedly modified.
+
+89. GOLDEN TEST DATA
+
+Create test fixtures.
+
+Example:
+
+test/fixtures/music/
+
+simple-scale.musicxml
+
+four-chord-song.musicxml
+
+melody-with-lyrics.musicxml
+
+prosody-example.json
+
+rhyme-example.json
+
+Do not use copyrighted commercial lyrics as test fixtures.
+
+Create original synthetic examples.
+
+90. MUSICXML SECURITY TESTS
+
+Test malformed files.
+
+Test:
+
+oversized documents
+deeply nested XML
+external entities
+invalid schema
+unsupported notation
+broken references
+
+Never allow malicious XML to compromise the server.
+
+91. BRUNO REGRESSION SUITE
+
+At minimum Bruno must cover:
+
+health
+
+register
+
+login
+
+refresh
+
+workspace creation
+
+member invitation
+
+album creation
+
+song creation
+
+lyrics update
+
+comment creation
+
+version creation
+
+version restore
+
+audio metadata
+
+analysis creation
+
+analysis retrieval
+
+authorization failures
+
+cross-workspace access
+
+92. API CLIENT REGRESSION
+
+Test outbound clients separately from Bruno.
+
+Bruno validates:
+
+Verse's public API.
+
+ApiClient tests validate:
+
+Verse's communication with external services.
+
+Do not confuse these responsibilities.
+
+93. DOCUMENTATION
+
+Update:
+
+README.md
+
+docs/architecture.md
+
+docs/song-intelligence.md
+
+docs/music-model.md
+
+docs/api-client.md
+
+docs/bruno.md
+
+docs/analysis.md
+
+docs/production.md
+
+docs/security.md
+
+94. ARCHITECTURE DIAGRAM
+
+Create:
+
+docs/architecture.md
+
+with diagrams for:
+
+REST
+
+MongoDB
+
+Redis
+
+BullMQ
+
+Storage
+
+Realtime
+
+Song Intelligence
+
+AI providers
+
+External API clients
+
+Example:
+
+                     ┌───────────────┐
+                     │   Frontend    │
+                     └───────┬───────┘
+                             │
+                ┌────────────┴────────────┐
+                │                         │
+              REST                    WebSocket
+                │                         │
+                ▼                         ▼
+         ┌──────────────┐        ┌──────────────┐
+         │ NestJS API   │        │ Realtime     │
+         └──────┬───────┘        └──────────────┘
+                │
+
+┌────────────┼─────────────┐
+│ │ │
+▼ ▼ ▼
+
+MongoDB Redis Storage
+│
+▼
+BullMQ
+│
+┌──────────┼───────────┐
+▼ ▼ ▼
+Analysis Email Notifications
+│
+▼
+Song Intelligence
+│
+┌──────┼───────────┐
+▼ ▼ ▼
+Lyrics Melody Harmony
+
+---
+
+# 95. PRODUCTION HARDENING
+
+After implementation run:
+
+pnpm lint
+
+pnpm typecheck
+
+pnpm test
+
+pnpm test:e2e
+
+pnpm build
+
+pnpm api:test
+
+Docker build
+
+Docker Compose validation
+
+Review:
+
+memory
+
+CPU
+
+MongoDB queries
+
+Redis usage
+
+queue failures
+
+API latency
+
+external API timeouts
+
+---
+
+# 96. DO NOT DO THESE THINGS
+
+Do NOT:
+
+- rebuild existing modules unnecessarily
+- create microservices
+- add arbitrary CRUD modules
+- generate a generic AI chatbot
+- hardcode OpenAI calls everywhere
+- put music theory inside controllers
+- store musical data as untyped JSON everywhere
+- make English the only supported lyric language
+- create fake "song quality scores"
+- automatically rewrite lyrics
+- trust frontend workspace IDs
+- expose Mongoose documents
+- use any unnecessarily
+- ignore API errors
+- ignore queue failures
+- ignore rate limits
+- put secrets in Bruno
+- put secrets in Git
+- rely exclusively on AI
+- make AI a hard dependency for core songwriting functionality
+
+---
+
+# 97. PRIORITY ORDER
+
+Do not implement everything simultaneously.
+
+Priority 1:
+
+Backend audit
+
+API consistency
+
+security
+
+database indexes
+
+validation
+
+error handling
+
+production configuration
+
+tests
+
+---
+
+Priority 2:
+
+Outbound ApiClient
+
+provider abstractions
+
+retry/timeout/error handling
+
+---
+
+Priority 3:
+
+Bruno collection
+
+Bruno environments
+
+Bruno authentication scripts
+
+Bruno regression tests
+
+Bruno CLI integration
+
+---
+
+Priority 4:
+
+Music domain representation
+
+Score
+
+Measure
+
+Note
+
+Rest
+
+Chord
+
+Tempo
+
+Key
+
+Lyric syllable
+
+Lyric-music alignment
+
+---
+
+Priority 5:
+
+Deterministic Song Intelligence
+
+Lyric analysis
+
+structure
+
+repetition
+
+rhyme
+
+syllables
+
+prosody
+
+melody
+
+harmony
+
+---
+
+Priority 6:
+
+Analysis pipeline
+
+BullMQ
+
+analysis persistence
+
+analysis versioning
+
+cache
+
+insights
+
+---
+
+Priority 7:
+
+AI provider abstraction
+
+AI-assisted interpretation
+
+AI suggestions
+
+AI songwriting assistance
+
+Only after the deterministic foundation is stable.
+
+---
+
+# 98. FINAL QUALITY BAR
+
+When finished, Verse should have moved from:
+
+"Collaborative songwriting CRUD backend"
+
+toward:
+
+"Collaborative songwriting infrastructure with musical intelligence."
+
+The backend should understand that a song is not merely:
+
+title + lyrics + chords.
+
+A song is a relationship between:
+
+language
+
+rhythm
+
+melody
+
+harmony
+
+structure
+
+performance
+
+and creative intent.
+
+The backend should therefore preserve these relationships.
+
+Do not attempt to algorithmically define what makes a song "good."
+
+Instead, build tools that help the songwriter notice:
+
+"What is happening?"
+
+"Why might this be happening?"
+
+"What could I experiment with?"
+
+"What changed between versions?"
+
+"How do my lyrics interact with my melody?"
+
+"How does my chorus differ from my verse?"
+
+"Where are my strongest recurring ideas?"
+
+"What musical patterns am I using?"
+
+"What alternatives could I explore?"
+
+That is the long-term value of Verse.
+
+---
+
+# DEFINITION OF DONE
+
+The work is complete only when:
+
+[ ] Existing backend audited
+
+[ ] Architecture improved without unnecessary rewrites
+
+[ ] API contracts standardized
+
+[ ] Error codes standardized
+
+[ ] Outbound ApiClient implemented
+
+[ ] External provider abstractions implemented
+
+[ ] Retry/timeout/cancellation implemented
+
+[ ] Bruno collection committed
+
+[ ] Bruno environments committed without secrets
+
+[ ] Bruno auth workflow implemented
+
+[ ] Bruno assertions implemented
+
+[ ] Bruno CLI execution works
+
+[ ] Bruno API regression suite works
+
+[ ] CI can run Bruno tests
+
+[ ] Music domain model implemented
+
+[ ] MusicXML adapter architecture implemented
+
+[ ] Musical data versioning supported
+
+[ ] Lyric syllable representation supported
+
+[ ] Lyric-melody alignment model supported
+
+[ ] Song Intelligence module implemented
+
+[ ] Deterministic analyzers implemented
+
+[ ] Analysis pipeline implemented
+
+[ ] Analysis jobs run through BullMQ
+
+[ ] Analysis versioning implemented
+
+[ ] Analysis caching implemented
+
+[ ] Insight model implemented
+
+[ ] AI provider abstraction implemented
+
+[ ] AI is optional
+
+[ ] Security reviewed
+
+[ ] MongoDB indexes reviewed
+
+[ ] N+1 queries reviewed
+
+[ ] API limits reviewed
+
+[ ] Tests added
+
+[ ] E2E tests added
+
+[ ] Documentation updated
+
+[ ] Docker build passes
+
+[ ] Production build passes
+
+[ ] Lint passes
+
+[ ] Typecheck passes
+
+[ ] Bruno regression suite passes
+
+[ ] No secrets committed
+
+[ ] No TODO placeholders
+
+[ ] No fake implementations
+
+[ ] No unbounded queries
+
+[ ] No unhandled external API failures
+
+[ ] No silent AI failures
+
+[ ] No arbitrary "song quality score"
+
+[ ] No automatic modification of user creative work
