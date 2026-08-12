@@ -32,6 +32,7 @@ import { QueuesModule } from './queues/queues.module';
 import { RealtimeModule } from './websocket/realtime.module';
 import { YjsModule } from './yjs/yjs.module';
 import { SplitSheetsModule } from './modules/split-sheets/split-sheets.module';
+import { SongIntelligenceModule } from './modules/song-intelligence/song-intelligence.module';
 
 @Module({
   imports: [
@@ -80,6 +81,7 @@ import { SplitSheetsModule } from './modules/split-sheets/split-sheets.module';
     NotificationsModule,
     HealthModule,
     SplitSheetsModule,
+    SongIntelligenceModule,
   ],
   providers: [
     TransactionHelper,
