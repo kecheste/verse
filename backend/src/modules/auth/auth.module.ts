@@ -18,7 +18,7 @@ import { JwtRefreshStrategy } from './strategies/jwt-refresh.strategy';
       useFactory: (configService: ConfigService) => ({
         secret: configService.get<string>('jwt.accessSecret'),
         signOptions: {
-          expiresIn: configService.get<string>('jwt.accessExpires'),
+          expiresIn: configService.get<string>('jwt.accessExpires') as any,
         },
       }),
     }),

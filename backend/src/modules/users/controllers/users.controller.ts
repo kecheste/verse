@@ -1,7 +1,7 @@
 import { Body, Controller, Get, Patch, Post } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { CurrentUser } from '../../../common/decorators/current-user.decorator';
-import { AuthenticatedUser } from '../../../common/interfaces/jwt-payload.interface';
+import type { AuthenticatedUser } from '../../../common/interfaces/jwt-payload.interface';
 import { UsersService } from '../services/users.service';
 import {
   ChangePasswordDto,

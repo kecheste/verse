@@ -2,7 +2,7 @@ import { Controller, Get } from '@nestjs/common';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import { InjectConnection } from '@nestjs/mongoose';
 import { Connection, ConnectionStates } from 'mongoose';
-import { Public } from '../../common/decorators/roles.decorator';
+import { Public } from '../../../common/decorators/roles.decorator';
 
 @ApiTags('Health')
 @Controller('health')

@@ -1,5 +1,5 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
-import { HydratedDocument, Schema as MongooseSchema } from 'mongoose';
+import { HydratedDocument, Schema as MongooseSchema, Types } from 'mongoose';
 import { Role } from '../../../common/enums/role.enum';
 
 export type MemberDocument = HydratedDocument<Member>;
@@ -7,16 +7,16 @@ export type MemberDocument = HydratedDocument<Member>;
 @Schema({ timestamps: true, collection: 'members' })
 export class Member {
   @Prop({ type: MongooseSchema.Types.ObjectId, ref: 'Workspace', required: true })
-  workspaceId: MongooseSchema.Types.ObjectId;
+  workspaceId: Types.ObjectId;
 
   @Prop({ type: MongooseSchema.Types.ObjectId, ref: 'User', required: true })
-  userId: MongooseSchema.Types.ObjectId;
+  userId: Types.ObjectId;
 
   @Prop({ required: true, enum: Role, default: Role.Viewer })
   role: Role;
 
   @Prop({ type: MongooseSchema.Types.ObjectId, ref: 'User' })
-  invitedBy?: MongooseSchema.Types.ObjectId;
+  invitedBy?: Types.ObjectId;
 
   @Prop({ default: 'active', enum: ['active', 'pending'] })
   status: string;

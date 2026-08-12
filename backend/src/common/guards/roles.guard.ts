@@ -24,7 +24,7 @@ export class RolesGuard implements CanActivate {
     }
 
     const request = context.switchToHttp().getRequest<RequestWithUser>();
-    const userRole = request.user?.role as Role | undefined;
+    const userRole = (request.user as any)?.role as Role | undefined;
 
     if (!userRole) {
       throw new ForbiddenException('Insufficient permissions');

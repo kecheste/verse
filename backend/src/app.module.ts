@@ -31,6 +31,7 @@ import { HealthModule } from './modules/health/health.module';
 import { QueuesModule } from './queues/queues.module';
 import { RealtimeModule } from './websocket/realtime.module';
 import { YjsModule } from './yjs/yjs.module';
+import { SplitSheetsModule } from './modules/split-sheets/split-sheets.module';
 
 @Module({
   imports: [
@@ -78,6 +79,7 @@ import { YjsModule } from './yjs/yjs.module';
     TasksModule,
     NotificationsModule,
     HealthModule,
+    SplitSheetsModule,
   ],
   providers: [
     TransactionHelper,

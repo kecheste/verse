@@ -10,7 +10,7 @@ import { AuthGuard } from '@nestjs/passport';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import { Public } from '../../../common/decorators/roles.decorator';
 import { CurrentUser } from '../../../common/decorators/current-user.decorator';
-import { AuthenticatedUser } from '../../../common/interfaces/jwt-payload.interface';
+import type { AuthenticatedUser } from '../../../common/interfaces/jwt-payload.interface';
 import { AuthService } from '../services/auth.service';
 import {
   AuthResponseDto,

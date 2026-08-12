@@ -23,7 +23,7 @@ export class ResponseInterceptor<T>
           'success' in data &&
           'timestamp' in data
         ) {
-          return data as ApiResponseDto<T>;
+          return data as unknown as ApiResponseDto<T>;
         }
 
         return ApiResponseDto.ok(data);
