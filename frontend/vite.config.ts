@@ -1,11 +1,28 @@
-import { defineConfig } from 'vite'
-import react, { reactCompilerPreset } from '@vitejs/plugin-react'
-import babel from '@rolldown/plugin-babel'
+import { defineConfig } from "vite";
+import react from "@vitejs/plugin-react";
+import tailwindcss from "@tailwindcss/vite";
+import { tanstackStart } from "@tanstack/react-start/plugin/vite";
 
-// https://vite.dev/config/
 export default defineConfig({
+  resolve: {
+    tsconfigPaths: true,
+  },
+
   plugins: [
-    react(),
-    babel({ presets: [reactCompilerPreset()] })
+    tailwindcss(),
+
+    tanstackStart({
+      server: {
+        entry: "server",
+      },
+    }),
+
+    react({
+      ...({
+        babel: {
+          plugins: ["babel-plugin-react-compiler"],
+        },
+      } as any),
+    }),
   ],
-})
+});

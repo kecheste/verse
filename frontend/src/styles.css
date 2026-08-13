@@ -1,6 +1,10 @@
 @import "tailwindcss" source(none);
-@source "../src";
 @import "tw-animate-css";
+@import "shadcn/tailwind.css";
+@import "@fontsource-variable/noto-sans";
+@import "@fontsource-variable/playfair-display";
+
+@source "../src";
 
 @custom-variant dark (&:is(.dark *));
 
@@ -22,7 +26,7 @@
   --radius-4xl: calc(var(--radius) + 16px);
 
   --font-display: var(--font-family-display);
-  --font-sans: var(--font-family-sans);
+  --font-sans: "Noto Sans Variable", sans-serif;
   --font-mono: var(--font-family-mono);
 
   --color-background: var(--background);
@@ -68,6 +72,7 @@
 
   --shadow-soft: var(--elevation-soft);
   --shadow-pop: var(--elevation-pop);
+  --font-heading: "Playfair Display Variable", serif;
 }
 
 :root {
