@@ -1,11 +1,12 @@
 {
-  "name": "backend",
+  "name": "verse-backend",
   "version": "0.0.1",
   "description": "Verse API - collaborative songwriting platform",
   "author": "",
   "private": true,
   "license": "UNLICENSED",
   "scripts": {
+    "dev": "nest start --watch",
     "build": "nest build",
     "format": "prettier --write \"src/**/*.ts\" \"test/**/*.ts\"",
     "start": "nest start",

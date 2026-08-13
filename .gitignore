@@ -1,0 +1,7 @@
+# Root
+node_modules/
+.turbo/
+
+# OS
+.DS_Store
+Thumbs.db

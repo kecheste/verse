@@ -19,11 +19,7 @@ export function ListSkeleton({ rows = 5 }: { rows?: number }) {
 
 export function CardGridSkeleton({ cards = 6 }: { cards?: number }) {
   return (
-    <div
-      className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3"
-      aria-busy="true"
-      aria-live="polite"
-    >
+    <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3" aria-busy="true" aria-live="polite">
       {Array.from({ length: cards }).map((_, index) => (
         <div key={index} className="surface-panel space-y-4 p-5">
           <Skeleton className="h-4 w-2/3" />
