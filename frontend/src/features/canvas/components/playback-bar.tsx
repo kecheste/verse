@@ -37,11 +37,13 @@ export function PlaybackBar() {
   // Sync song settings to playback clock
   useEffect(() => {
     if (musicalDocument) {
-      usePlaybackStore.getState().syncSong(
-        musicalDocument.tempo.bpm || 120,
-        musicalDocument.ppqn || 480,
-        musicalDocument.timeSignature.numerator || 4
-      );
+      usePlaybackStore
+        .getState()
+        .syncSong(
+          musicalDocument.tempo.bpm || 120,
+          musicalDocument.ppqn || 480,
+          musicalDocument.timeSignature.numerator || 4,
+        );
     }
   }, [musicalDocument]);
 
@@ -162,22 +164,22 @@ export function PlaybackBar() {
 
       {/* Musical Clock Group */}
       <div className="flex items-center gap-3">
-        <div className="flex items-center gap-1.5 font-mono text-xs text-muted-foreground" title="Musical position: Measure . Beat">
+        <div
+          className="flex items-center gap-1.5 font-mono text-xs text-muted-foreground"
+          title="Musical position: Measure . Beat"
+        >
           <Music className="size-3 text-muted-foreground/60" />
-          <span className="tabular-nums font-semibold text-foreground">
-            {currentMeasure}
-          </span>
+          <span className="tabular-nums font-semibold text-foreground">{currentMeasure}</span>
           <span className="opacity-40">.</span>
-          <span className="tabular-nums font-semibold text-foreground">
-            {currentBeat}
-          </span>
+          <span className="tabular-nums font-semibold text-foreground">{currentBeat}</span>
         </div>
 
-        <div className="flex items-center gap-1.5 font-mono text-xs text-muted-foreground" title="Time elapsed">
+        <div
+          className="flex items-center gap-1.5 font-mono text-xs text-muted-foreground"
+          title="Time elapsed"
+        >
           <Clock className="size-3 text-muted-foreground/60" />
-          <span className="tabular-nums text-foreground">
-            {formatTime(currentTime)}
-          </span>
+          <span className="tabular-nums text-foreground">{formatTime(currentTime)}</span>
         </div>
       </div>
 
@@ -212,7 +214,7 @@ export function PlaybackBar() {
           numerator={beatsPerMeasure}
           denominator={musicalDocument.timeSignature.denominator}
         />
-        
+
         <TempoIndicator
           bpm={tempo}
           onClick={() => {

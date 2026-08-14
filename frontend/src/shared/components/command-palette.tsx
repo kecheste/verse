@@ -1,5 +1,17 @@
 import { useEffect } from "react";
-import { Disc3, Music4, Settings, User, LayoutGrid, Play, Pause, Cpu, Eye, Sliders, GitBranch } from "lucide-react";
+import {
+  Disc3,
+  Music4,
+  Settings,
+  User,
+  LayoutGrid,
+  Play,
+  Pause,
+  Cpu,
+  Eye,
+  Sliders,
+  GitBranch,
+} from "lucide-react";
 import {
   CommandDialog,
   CommandEmpty,
@@ -48,10 +60,7 @@ export function CommandPalette() {
   };
 
   return (
-    <CommandDialog
-      open={open}
-      onOpenChange={setOpen}
-    >
+    <CommandDialog open={open} onOpenChange={setOpen}>
       <CommandInput placeholder="Search workspaces, pages, and commands…" />
       <CommandList>
         <CommandEmpty>No results.</CommandEmpty>

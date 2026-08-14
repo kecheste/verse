@@ -44,6 +44,7 @@ export interface Song extends Timestamped {
   tags: string[];
   collaboratorIds: Id[];
   lyrics: string;
+  musicalDocument?: any;
 }
 
 export interface SongVersion {

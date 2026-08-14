@@ -12,7 +12,7 @@ export class Member {
   @Prop({ type: MongooseSchema.Types.ObjectId, ref: 'User', required: true })
   userId: Types.ObjectId;
 
-  @Prop({ required: true, enum: Role, default: Role.Viewer })
+  @Prop({ required: true, type: String, enum: Role, default: Role.Viewer })
   role: Role;
 
   @Prop({ type: MongooseSchema.Types.ObjectId, ref: 'User' })

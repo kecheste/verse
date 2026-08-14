@@ -5,9 +5,11 @@ services:
       dockerfile: Dockerfile
     ports:
       - '${PORT:-3000}:3000'
+      - '${SOCKET_PORT:-3001}:3001'
     env_file:
       - .env
     environment:
+      NODE_ENV: production
       MONGODB_URI: mongodb://mongo:27017/verse
       REDIS_URL: redis://redis:6379
       MINIO_ENDPOINT: minio
@@ -17,6 +19,10 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
+      minio:
+        condition: service_started
+      mailpit:
+        condition: service_started
     restart: unless-stopped
 
   mongo:

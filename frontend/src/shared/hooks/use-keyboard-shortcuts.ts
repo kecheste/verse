@@ -1,8 +1,8 @@
 import { useEffect } from "react";
 
 export interface ShortcutConfig {
-  key: string;            // e.g. "Space", "KeyM", "ArrowLeft", "z"
-  code?: string;          // exact event.code if preferred
+  key: string; // e.g. "Space", "KeyM", "ArrowLeft", "z"
+  code?: string; // exact event.code if preferred
   ctrlKey?: boolean;
   metaKey?: boolean;
   shiftKey?: boolean;

@@ -12,7 +12,7 @@ export class Invitation {
   @Prop({ required: true, lowercase: true, trim: true })
   email: string;
 
-  @Prop({ required: true, enum: Role, default: Role.Viewer })
+  @Prop({ required: true, type: String, enum: Role, default: Role.Viewer })
   role: Role;
 
   @Prop({ required: true, unique: true })

@@ -12,7 +12,7 @@ export class AnalyzeSongDto {
 @ApiTags('Song Intelligence')
 @ApiBearerAuth()
 @UseGuards(JwtAuthGuard)
-@Controller('api/v1/songs/:songId')
+@Controller('songs/:songId')
 export class SongIntelligenceController {
   constructor(private readonly songIntelligenceService: SongIntelligenceService) {}
 

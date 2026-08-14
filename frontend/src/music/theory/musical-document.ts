@@ -2,12 +2,28 @@
  * Verse — Musical Document Type
  *
  * Canonical frontend representation of a song's musical content.
- * Adapted from the backend API contract — do not duplicate backend types.
- *
- * This is the internal normalized state. Raw MusicXML is never stored here.
+ * This is the single authoritative model. All views derive from it.
+ * No view may hold its own copy of song data.
  */
 
 import type { ChromaticNote, ChordQuality, ScaleName } from "@/music/theory";
+
+// ─────────────────────────────────────────────────────────
+// SONG CONCEPT — pre-writing creative constraints
+// ─────────────────────────────────────────────────────────
+
+export interface SongConcept {
+  theme?: string; /* "loss and memory" */
+  mood?: string; /* "melancholic" */
+  pointOfView?: string; /* "first person" */
+  narrator?: string; /* "a person standing in the rain" */
+  conflict?: string; /* "wanting someone to return" */
+  desiredFeeling?: string; /* "bittersweet resignation" */
+  imagery?: string[]; /* ["rain", "empty rooms", "fading photographs"] */
+  keyPhrases?: string[]; /* ["I waited", "come back"] */
+  wordsToAvoid?: string[]; /* ["heart", "forever"] */
+  references?: string[]; /* ["The Night Will Always Win", "Skinny Love"] */
+}
 
 export interface Tempo {
   bpm: number;
@@ -76,11 +92,13 @@ export interface Chord {
   bass?: ChromaticNote; /* optional slash bass note */
 }
 
+export type SyllableStress = "primary" | "secondary" | "unstressed";
+
 export interface Syllable {
   id: string;
   text: string;
-  noteId?: string; /* linked musical note, if aligned */
-  stress?: "stressed" | "unstressed" | "neutral";
+  /** Stress determined by syllabification rules (not stored; computed) */
+  stress?: SyllableStress;
 }
 
 export interface LyricWord {
@@ -97,10 +115,14 @@ export interface LyricLine {
   rawText: string; /* original un-tokenised text */
 }
 
+export type AlignmentType = "single" | "melisma" | "skip";
+
 export interface LyricNoteAlignment {
+  id: string;
   syllableId: string;
-  noteId: string;
-  startTick: number;
+  /** One syllable can span multiple notes (melisma) */
+  noteIds: string[];
+  type: AlignmentType;
 }
 
 export type AnalysisStatus = "idle" | "queued" | "processing" | "completed" | "failed";
@@ -134,11 +156,20 @@ export interface MusicalDocument {
   keySignature: KeySignature;
   ppqn: number; /* pulses per quarter note, default 480 */
 
+  /** Pre-writing creative constraints — drives AI context, not generation */
+  concept?: SongConcept;
+
   sections: Section[];
   measures: Measure[];
   notes: MusicalNote[];
   chords: Chord[];
   lyrics: LyricLine[];
+
+  /**
+   * The critical relationship layer.
+   * Syllable ↔ Note bindings. Every lyric analysis derives from these.
+   * Empty until the user explicitly aligns or the backend infers alignment.
+   */
   alignments: LyricNoteAlignment[];
 
   analysis: SongAnalysis;

@@ -50,7 +50,15 @@ interface CanvasState {
   redoStack: MusicalDocument[];
 
   // Actions
-  loadSong: (songId: string, bpm: number, key: string, rawLyrics: string, rawChords?: Chord[], rawNotes?: MusicalNote[]) => void;
+  loadSong: (
+    songId: string,
+    bpm: number,
+    key: string,
+    rawLyrics: string,
+    rawChords?: Chord[],
+    rawNotes?: MusicalNote[],
+  ) => void;
+  loadMusicalDocument: (doc: MusicalDocument) => void;
   updateDocument: (doc: Partial<MusicalDocument>, skipHistory?: boolean) => void;
   updateLyrics: (rawLyrics: string) => void;
   updateChords: (chords: Chord[]) => void;
@@ -91,7 +99,10 @@ interface CanvasState {
 
 export const useCanvasStore = create<CanvasState>((set, get) => {
   // Helper to parse structure from text (e.g. [Verse 1] etc)
-  const parseSectionsFromLyrics = (lyrics: string, ppqn: number = 480): { sections: Section[]; lines: LyricLine[] } => {
+  const parseSectionsFromLyrics = (
+    lyrics: string,
+    ppqn: number = 480,
+  ): { sections: Section[]; lines: LyricLine[] } => {
     const lines = lyrics.split("\n");
     const sections: Section[] = [];
     const parsedLines: LyricLine[] = [];
@@ -110,13 +121,19 @@ export const useCanvasStore = create<CanvasState>((set, get) => {
           (currentSection as Section).endMeasure = measureCounter;
         }
         const label = sectionMatch[1]!;
-        const type = label.toLowerCase().includes("chorus") ? "chorus"
-          : label.toLowerCase().includes("verse") ? "verse"
-          : label.toLowerCase().includes("pre") ? "pre-chorus"
-          : label.toLowerCase().includes("bridge") ? "bridge"
-          : label.toLowerCase().includes("intro") ? "intro"
-          : label.toLowerCase().includes("outro") ? "outro"
-          : "custom";
+        const type = label.toLowerCase().includes("chorus")
+          ? "chorus"
+          : label.toLowerCase().includes("verse")
+            ? "verse"
+            : label.toLowerCase().includes("pre")
+              ? "pre-chorus"
+              : label.toLowerCase().includes("bridge")
+                ? "bridge"
+                : label.toLowerCase().includes("intro")
+                  ? "intro"
+                  : label.toLowerCase().includes("outro")
+                    ? "outro"
+                    : "custom";
 
         currentSection = {
           id: `sec_${Math.random().toString(36).substring(2, 9)}`,
@@ -143,7 +160,9 @@ export const useCanvasStore = create<CanvasState>((set, get) => {
         const words = trimmed.split(/\s+/).map((word, wi) => ({
           id: `${(currentSection as Section).id}-L${lineIdx}-W${wi}`,
           text: word,
-          syllables: [{ id: `${(currentSection as Section).id}-L${lineIdx}-W${wi}-S0`, text: word }],
+          syllables: [
+            { id: `${(currentSection as Section).id}-L${lineIdx}-W${wi}-S0`, text: word },
+          ],
         }));
 
         parsedLines.push({
@@ -201,7 +220,7 @@ export const useCanvasStore = create<CanvasState>((set, get) => {
         number: i + 1,
         startTick: i * 4 * emptyDoc.ppqn,
         timeSignature: emptyDoc.timeSignature,
-        sectionId: sections.find(s => (i + 1) >= s.startMeasure && (i + 1) <= s.endMeasure)?.id
+        sectionId: sections.find((s) => i + 1 >= s.startMeasure && i + 1 <= s.endMeasure)?.id,
       }));
 
       // Parse key root and scale
@@ -214,26 +233,99 @@ export const useCanvasStore = create<CanvasState>((set, get) => {
         keySignature: { root, scale },
         sections,
         measures,
-        notes: rawNotes.length > 0 ? rawNotes : [
-          // Pre-populate some dummy notes so that the canvas has actual music notation to display/play
-          { id: "note_1", midi: 60, startTick: 0, durationTicks: 480, measure: 1, beat: 1, velocity: 100 },
-          { id: "note_2", midi: 64, startTick: 480, durationTicks: 480, measure: 1, beat: 2, velocity: 100 },
-          { id: "note_3", midi: 67, startTick: 960, durationTicks: 480, measure: 1, beat: 3, velocity: 100 },
-          { id: "note_4", midi: 72, startTick: 1440, durationTicks: 960, measure: 1, beat: 4, velocity: 100 },
-          { id: "note_5", midi: 65, startTick: 2400, durationTicks: 480, measure: 2, beat: 1, velocity: 100 },
-          { id: "note_6", midi: 69, startTick: 2880, durationTicks: 480, measure: 2, beat: 2, velocity: 100 },
-          { id: "note_7", midi: 72, startTick: 3360, durationTicks: 960, measure: 2, beat: 3, velocity: 100 },
-        ],
-        chords: rawChords.length > 0 ? rawChords : [
-          // Pre-populate some chords mapped to measures
-          { id: "ch_1", root: "C", quality: "major", measure: 1, beat: 1, duration: 4 },
-          { id: "ch_2", root: "F", quality: "major", measure: 2, beat: 1, duration: 4 },
-          { id: "ch_3", root: "G", quality: "major", measure: 3, beat: 1, duration: 4 },
-          { id: "ch_4", root: "A", quality: "minor", measure: 4, beat: 1, duration: 4 },
-        ],
+        notes:
+          rawNotes.length > 0
+            ? rawNotes
+            : [
+                // Pre-populate some dummy notes so that the canvas has actual music notation to display/play
+                {
+                  id: "note_1",
+                  midi: 60,
+                  startTick: 0,
+                  durationTicks: 480,
+                  measure: 1,
+                  beat: 1,
+                  velocity: 100,
+                },
+                {
+                  id: "note_2",
+                  midi: 64,
+                  startTick: 480,
+                  durationTicks: 480,
+                  measure: 1,
+                  beat: 2,
+                  velocity: 100,
+                },
+                {
+                  id: "note_3",
+                  midi: 67,
+                  startTick: 960,
+                  durationTicks: 480,
+                  measure: 1,
+                  beat: 3,
+                  velocity: 100,
+                },
+                {
+                  id: "note_4",
+                  midi: 72,
+                  startTick: 1440,
+                  durationTicks: 960,
+                  measure: 1,
+                  beat: 4,
+                  velocity: 100,
+                },
+                {
+                  id: "note_5",
+                  midi: 65,
+                  startTick: 2400,
+                  durationTicks: 480,
+                  measure: 2,
+                  beat: 1,
+                  velocity: 100,
+                },
+                {
+                  id: "note_6",
+                  midi: 69,
+                  startTick: 2880,
+                  durationTicks: 480,
+                  measure: 2,
+                  beat: 2,
+                  velocity: 100,
+                },
+                {
+                  id: "note_7",
+                  midi: 72,
+                  startTick: 3360,
+                  durationTicks: 960,
+                  measure: 2,
+                  beat: 3,
+                  velocity: 100,
+                },
+              ],
+        chords:
+          rawChords.length > 0
+            ? rawChords
+            : [
+                // Pre-populate some chords mapped to measures
+                { id: "ch_1", root: "C", quality: "major", measure: 1, beat: 1, duration: 4 },
+                { id: "ch_2", root: "F", quality: "major", measure: 2, beat: 1, duration: 4 },
+                { id: "ch_3", root: "G", quality: "major", measure: 3, beat: 1, duration: 4 },
+                { id: "ch_4", root: "A", quality: "minor", measure: 4, beat: 1, duration: 4 },
+              ],
         lyrics: lines,
       };
 
+      set({
+        musicalDocument: doc,
+        originalDocument: doc,
+        activeVariationId: null,
+        undoStack: [],
+        redoStack: [],
+        autosaveState: "saved",
+      });
+    },
+
+    loadMusicalDocument: (doc) => {
       set({
         musicalDocument: doc,
         originalDocument: doc,
@@ -261,7 +353,7 @@ export const useCanvasStore = create<CanvasState>((set, get) => {
     updateLyrics: (rawLyrics) => {
       const current = get().musicalDocument;
       const { sections, lines } = parseSectionsFromLyrics(rawLyrics, current.ppqn);
-      
+
       get().updateDocument({
         sections: sections.length > 0 ? sections : current.sections,
         lyrics: lines,
@@ -348,7 +440,7 @@ export const useCanvasStore = create<CanvasState>((set, get) => {
         name,
         description,
         createdAt: new Date().toISOString(),
-        lyrics: current.lyrics.map(l => l.rawText).join("\n"),
+        lyrics: current.lyrics.map((l) => l.rawText).join("\n"),
         chords: [...current.chords],
         notes: [...current.notes],
       };
@@ -389,7 +481,10 @@ export const useCanvasStore = create<CanvasState>((set, get) => {
       const state = get();
       const variation = state.variations.find((v) => v.id === id);
       if (variation) {
-        const { sections, lines } = parseSectionsFromLyrics(variation.lyrics, state.musicalDocument.ppqn);
+        const { sections, lines } = parseSectionsFromLyrics(
+          variation.lyrics,
+          state.musicalDocument.ppqn,
+        );
         const nextDoc: MusicalDocument = {
           ...state.musicalDocument,
           chords: variation.chords,
@@ -412,7 +507,8 @@ export const useCanvasStore = create<CanvasState>((set, get) => {
       set((state) => ({
         variations: state.variations.filter((v) => v.id !== id),
         activeVariationId: state.activeVariationId === id ? null : state.activeVariationId,
-        musicalDocument: state.activeVariationId === id ? state.originalDocument : state.musicalDocument,
+        musicalDocument:
+          state.activeVariationId === id ? state.originalDocument : state.musicalDocument,
       }));
     },
 

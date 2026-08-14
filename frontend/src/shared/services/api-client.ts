@@ -8,6 +8,7 @@ import type { ApiErrorPayload } from "@/shared/types/api";
 import { appConfig } from "@/app/config/app.config";
 import { mockAdapter } from "./mock/mock-adapter";
 import { tokenStorage } from "./token-storage";
+import { useUiStore } from "@/shared/store/ui-store";
 
 /** Normalised error surfaced to every consumer of the API layer. */
 export class ApiError extends Error {
@@ -78,6 +79,102 @@ const createApiClient = (): AxiosInstance => {
     const token = tokenStorage.getAccessToken();
     if (token) config.headers.set("Authorization", `Bearer ${token}`);
     config.headers.set("X-Client", appConfig.name);
+
+    // Inject workspace header from UI store if present
+    const activeWorkspaceId = useUiStore.getState().activeWorkspaceId;
+    if (activeWorkspaceId) {
+      config.headers.set("x-workspace-id", activeWorkspaceId);
+    }
+
+    if (!appConfig.useMockApi && config.url) {
+      let rewrittenUrl = config.url;
+
+      // 1. Rewrite /workspaces/:workspaceId/songs -> /songs
+      // 2. Rewrite /workspaces/:workspaceId/members -> /members
+      // 3. Rewrite /workspaces/:workspaceId/albums -> /albums
+      // 4. Rewrite /workspaces/:workspaceId/tasks -> /tasks
+      const workspaceSubresourceRegex = /^\/workspaces\/([^\/]+)\/(songs|members|albums|tasks)(.*)$/;
+      const match = rewrittenUrl.match(workspaceSubresourceRegex);
+      if (match) {
+        const workspaceId = match[1];
+        const resource = match[2];
+        const rest = match[3];
+        config.headers.set("x-workspace-id", workspaceId);
+        rewrittenUrl = `/${resource}${rest}`;
+      }
+
+      // Also rewrite song-specific resources:
+      // - /songs/:songId/versions -> /versions/song/:songId (GET)
+      // - /songs/:songId/versions -> /versions (POST)
+      const versionMatch = rewrittenUrl.match(/^\/songs\/([^\/]+)\/versions$/);
+      if (versionMatch) {
+        const songId = versionMatch[1];
+        if (config.method?.toLowerCase() === "get") {
+          rewrittenUrl = `/versions/song/${songId}`;
+        } else if (config.method?.toLowerCase() === "post") {
+          rewrittenUrl = `/versions`;
+          const body = config.data || {};
+          config.data = {
+            songId,
+            versionName: body.label || "Untitled Version",
+            changelog: body.summary || "",
+          };
+        }
+      }
+
+      // - /songs/:songId/audio -> /audio/song/:songId (GET)
+      // - /songs/:songId/audio -> /audio (POST)
+      const audioMatch = rewrittenUrl.match(/^\/songs\/([^\/]+)\/audio$/);
+      if (audioMatch) {
+        const songId = audioMatch[1];
+        if (config.method?.toLowerCase() === "get") {
+          rewrittenUrl = `/audio/song/${songId}`;
+        } else if (config.method?.toLowerCase() === "post") {
+          rewrittenUrl = `/audio`;
+          const body = config.data || {};
+          config.data = {
+            songId,
+            title: body.title || "Untitled Audio",
+            objectName: body.objectName || "temp-object-name",
+            bucket: body.bucket || "audio",
+            mimeType: body.mimeType || "audio/mpeg",
+            fileSize: body.fileSize || 0,
+            durationSeconds: body.durationSeconds || 0,
+            tags: body.tags || [],
+          };
+        }
+      }
+
+      // - /songs/:songId/tasks -> /tasks/song/:songId (GET)
+      const tasksMatch = rewrittenUrl.match(/^\/songs\/([^\/]+)\/tasks$/);
+      if (tasksMatch) {
+        const songId = tasksMatch[1];
+        rewrittenUrl = `/tasks/song/${songId}`;
+      }
+
+      // - /songs/:songId/comments -> /comments/song/:songId (GET)
+      // - /songs/:songId/comments -> /comments (POST)
+      const commentsMatch = rewrittenUrl.match(/^\/songs\/([^\/]+)\/comments$/);
+      if (commentsMatch) {
+        const songId = commentsMatch[1];
+        if (config.method?.toLowerCase() === "get") {
+          rewrittenUrl = `/comments/song/${songId}`;
+        } else if (config.method?.toLowerCase() === "post") {
+          rewrittenUrl = `/comments`;
+          const body = config.data || {};
+          config.data = {
+            songId,
+            content: body.body || "",
+            sectionId: body.sectionId,
+            lineIndex: body.lineIndex,
+            parentId: body.parentId,
+          };
+        }
+      }
+
+      config.url = rewrittenUrl;
+    }
+
     return config;
   });
 

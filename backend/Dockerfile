@@ -17,4 +17,5 @@ COPY --from=deps /app/node_modules ./node_modules
 COPY --from=build /app/dist ./dist
 COPY package.json ./
 EXPOSE 3000
+EXPOSE 3000 3001
 CMD ["node", "dist/main"]

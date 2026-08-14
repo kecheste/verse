@@ -72,6 +72,7 @@ function SongDetailPage() {
     theoryMode,
     autosaveState,
     loadSong,
+    loadMusicalDocument,
     setActiveMode,
     setFocusMode,
     setPerformanceMode,
@@ -88,14 +89,18 @@ function SongDetailPage() {
   // Load song details into composition store on mount
   useEffect(() => {
     if (song.data) {
-      loadSong(
-        song.data.id,
-        song.data.bpm || 120,
-        song.data.musicalKey || "C major",
-        song.data.lyrics || "",
-        [],
-        []
-      );
+      if (song.data.musicalDocument) {
+        loadMusicalDocument(song.data.musicalDocument);
+      } else {
+        loadSong(
+          song.data.id,
+          song.data.bpm || 120,
+          song.data.musicalKey || "C major",
+          song.data.lyrics || "",
+          [],
+          [],
+        );
+      }
       setActiveWorkspaceId(workspaceId);
       setActiveSongId(songId);
     }
@@ -104,7 +109,19 @@ function SongDetailPage() {
       setActiveWorkspaceId(null);
       setActiveSongId(null);
     };
-  }, [song.data?.id, song.data?.lyrics, song.data?.bpm, song.data?.musicalKey, workspaceId, songId, loadSong, setActiveWorkspaceId, setActiveSongId]);
+  }, [
+    song.data?.id,
+    song.data?.lyrics,
+    song.data?.bpm,
+    song.data?.musicalKey,
+    song.data?.musicalDocument,
+    workspaceId,
+    songId,
+    loadSong,
+    loadMusicalDocument,
+    setActiveWorkspaceId,
+    setActiveSongId,
+  ]);
 
   // Simulation of backend autosave after changes (dirty state trigger)
   useEffect(() => {
@@ -114,6 +131,7 @@ function SongDetailPage() {
         // Sync to actual backend API
         updateSong.mutate(
           {
+            musicalDocument,
             lyrics: musicalDocument.lyrics.map((l) => l.rawText).join("\n"),
             musicalKey: `${musicalDocument.keySignature.root} ${musicalDocument.keySignature.scale}`,
             bpm: usePlaybackStore.getState().tempo,
@@ -125,7 +143,7 @@ function SongDetailPage() {
             onError: () => {
               setAutosaveState("failed");
             },
-          }
+          },
         );
       }, 1500);
 
@@ -205,7 +223,23 @@ function SongDetailPage() {
         handler: () => setPerformanceMode(!performanceMode),
       },
     ],
-    [isPlaying, currentTick, ppqn, theoryMode, focusMode, performanceMode, undo, redo, play, pause, seek, setActiveMode, setTheoryMode, setFocusMode, setPerformanceMode]
+    [
+      isPlaying,
+      currentTick,
+      ppqn,
+      theoryMode,
+      focusMode,
+      performanceMode,
+      undo,
+      redo,
+      play,
+      pause,
+      seek,
+      setActiveMode,
+      setTheoryMode,
+      setFocusMode,
+      setPerformanceMode,
+    ],
   );
 
   if (song.isPending) return <PageSkeleton />;
@@ -236,7 +270,9 @@ function SongDetailPage() {
                 </span>
               </div>
               <span className="text-xs text-muted-foreground leading-none mt-0.5">
-                {musicalDocument.keySignature.root} {musicalDocument.keySignature.scale} · {usePlaybackStore.getState().tempo} BPM · updated {formatRelative(current.updatedAt)}
+                {musicalDocument.keySignature.root} {musicalDocument.keySignature.scale} ·{" "}
+                {usePlaybackStore.getState().tempo} BPM · updated{" "}
+                {formatRelative(current.updatedAt)}
               </span>
             </div>
           </div>
@@ -246,9 +282,9 @@ function SongDetailPage() {
               <AnalysisStatusBadge status="completed" />
               <AutosaveIndicator state={autosaveState} />
             </div>
-            
+
             <div className="h-4 w-px bg-border" />
-            
+
             <div className="flex gap-1.5">
               <Button
                 variant={activeMode === "lyrics" ? "default" : "outline"}

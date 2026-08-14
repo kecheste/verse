@@ -1,5 +1,5 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { IsArray, IsEnum, IsInt, IsMongoId, IsOptional, IsString, Max, MaxLength, Min, MinLength } from 'class-validator';
+import { IsArray, IsEnum, IsInt, IsMongoId, IsObject, IsOptional, IsString, Max, MaxLength, Min, MinLength } from 'class-validator';
 import { SongStatus } from '../schemas/song.schema';
 import { PaginationDto } from '../../../common/dto/pagination.dto';
 
@@ -100,6 +100,11 @@ export class UpdateSongDto {
   @IsOptional()
   @IsString()
   coverImageUrl?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsObject()
+  musicalDocument?: Record<string, any>;
 }
 
 export class QuerySongsDto extends PaginationDto {

@@ -7,7 +7,7 @@ import { JwtAuthGuard } from '../../../common/guards/auth.guard';
 @ApiTags('Split Sheets')
 @ApiBearerAuth()
 @UseGuards(JwtAuthGuard)
-@Controller('api/v1/songs/:songId/split-sheet')
+@Controller('songs/:songId/split-sheet')
 export class SplitSheetsController {
   constructor(private readonly splitSheetsService: SplitSheetsService) {}
 

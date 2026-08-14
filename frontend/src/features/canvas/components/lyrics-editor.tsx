@@ -1,10 +1,99 @@
-import { useState, useRef, useEffect } from "react";
+/**
+ * Verse — Lyrics Editor
+ *
+ * Dual-mode component:
+ *   1. Render mode  — interactive canvas. Each SYLLABLE is clickable.
+ *                     Clicking a syllable fires setSelectedSyllableId() which
+ *                     triggers the full relational lookup in TheoryPanel.
+ *   2. Edit mode    — focused textarea for writing; parses sections on save.
+ *
+ * Chord symbols are shown above lyrics in chords/melody/theory modes.
+ * Prosody conflicts are shown as underline indicators.
+ */
+
+import { useState, useRef, useEffect, useCallback } from "react";
 import { useCanvasStore } from "../canvas-store";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
-import { Edit3, Check, Eye } from "lucide-react";
+import { Edit3, Check } from "lucide-react";
 import { ChordSymbol, ScaleDegree } from "@/components/music/primitives";
-import { parseKey, buildChord, analyseChord, formatChord } from "@/music/theory";
+import { parseKey, buildChord, analyseChord } from "@/music/theory";
+import {
+  computeWordStress,
+  evaluateProsodyMatch,
+  beatStrength,
+} from "@/features/lyrics/lib/prosody";
+import { cn } from "@/lib/utils";
+import type { LyricWord, Syllable } from "@/music/theory/musical-document";
+
+// ─────────────────────────────────────────────────────────
+// HELPERS
+// ─────────────────────────────────────────────────────────
+
+/** Split a word's text into individual Syllable objects with computed stress */
+function enrichWordWithStress(
+  word: LyricWord,
+): Array<Syllable & { stress: "primary" | "secondary" | "unstressed" }> {
+  const stressPattern = computeWordStress(word.text);
+  return word.syllables.map((syl, i) => ({
+    ...syl,
+    stress: stressPattern.syllables[i]?.stress ?? "unstressed",
+  }));
+}
+
+// ─────────────────────────────────────────────────────────
+// SYLLABLE CHIP — the clickable unit
+// ─────────────────────────────────────────────────────────
+
+interface SyllableChipProps {
+  syllable: Syllable & { stress: "primary" | "secondary" | "unstressed" };
+  isSelected: boolean;
+  hasAlignment: boolean;
+  prosodyConflict: boolean;
+  onClick: () => void;
+  isLastInWord: boolean;
+}
+
+function SyllableChip({
+  syllable,
+  isSelected,
+  hasAlignment,
+  prosodyConflict,
+  onClick,
+  isLastInWord,
+}: SyllableChipProps) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-label={`Syllable: ${syllable.text}${hasAlignment ? " (aligned to note)" : ""}`}
+      aria-pressed={isSelected}
+      className={cn(
+        // Base
+        "inline-block font-display text-base leading-none rounded-sm",
+        "transition-all duration-100 cursor-pointer select-none",
+        "px-0.5 py-0.5",
+        // Selection ring
+        isSelected && "bg-primary/15 text-primary ring-1 ring-primary/50",
+        // Default
+        !isSelected && "hover:bg-accent/40 hover:text-primary text-foreground",
+        // Prosody underline indicators
+        !isSelected &&
+          prosodyConflict &&
+          "underline decoration-warning decoration-wavy underline-offset-2",
+        // Alignment dot indicator
+        hasAlignment && !isSelected && "border-b border-primary/40",
+      )}
+    >
+      {syllable.text}
+      {/* No space after syllable if mid-word — handled by the word container */}
+    </button>
+  );
+}
+
+// ─────────────────────────────────────────────────────────
+// MAIN COMPONENT
+// ─────────────────────────────────────────────────────────
 
 export function LyricsEditor() {
   const {
@@ -12,7 +101,10 @@ export function LyricsEditor() {
     activeMode,
     theoryMode,
     selectedChordId,
+    selectedSyllableId,
     setSelectedChordId,
+    setSelectedSyllableId,
+    clearSelection,
     updateLyrics,
     updateChords,
   } = useCanvasStore();
@@ -21,28 +113,24 @@ export function LyricsEditor() {
   const [textValue, setTextValue] = useState("");
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
-  // Load raw text representation of document when starting edit
-  const getRawText = () => {
-    const lines = musicalDocument.lyrics;
-    const sections = musicalDocument.sections;
-    let output = "";
+  // ── Edit mode helpers ──────────────────────────────────
 
-    // Group lines by sections
+  const getRawText = useCallback(() => {
+    const { lyrics, sections } = musicalDocument;
+    if (sections.length === 0) return lyrics.map((l) => l.rawText).join("\n");
+
+    let out = "";
     sections.forEach((sec) => {
-      output += `[${sec.label}]\n`;
-      const secLines = lines.filter((l) => l.sectionId === sec.id);
-      secLines.forEach((l) => {
-        output += `${l.rawText}\n`;
-      });
-      output += "\n";
+      out += `[${sec.label}]\n`;
+      lyrics
+        .filter((l) => l.sectionId === sec.id)
+        .forEach((l) => {
+          out += `${l.rawText}\n`;
+        });
+      out += "\n";
     });
-
-    if (output.trim() === "") {
-      // Fallback
-      return lines.map((l) => l.rawText).join("\n");
-    }
-    return output.trim();
-  };
+    return out.trim();
+  }, [musicalDocument]);
 
   const handleStartEdit = () => {
     setTextValue(getRawText());
@@ -54,177 +142,230 @@ export function LyricsEditor() {
     setIsEditing(false);
   };
 
-  // Auto-focus textarea on edit mode start
+  // Save with Cmd/Ctrl+S
   useEffect(() => {
-    if (isEditing && textareaRef.current) {
-      textareaRef.current.focus();
-    }
+    if (!isEditing) return;
+    const handler = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key === "s") {
+        e.preventDefault();
+        handleSaveEdit();
+      }
+    };
+    window.addEventListener("keydown", handler);
+    return () => window.removeEventListener("keydown", handler);
+  }, [isEditing, textValue]);
+
+  useEffect(() => {
+    if (isEditing && textareaRef.current) textareaRef.current.focus();
   }, [isEditing]);
 
+  // ── Theory helpers ─────────────────────────────────────
+
   const parsedKey = parseKey(
-    `${musicalDocument.keySignature.root} ${musicalDocument.keySignature.scale}`
+    `${musicalDocument.keySignature.root} ${musicalDocument.keySignature.scale}`,
   );
 
-  // Handle chord add/modification
+  // Chord click
   const handleChordClick = (chordId: string) => {
+    clearSelection();
     setSelectedChordId(selectedChordId === chordId ? null : chordId);
   };
 
-  const handleAddChordToLine = (lineId: string, wordIdx: number) => {
-    const root = prompt("Enter Chord Root (e.g. C, F#, Ab):", "C");
-    if (!root) return;
-    const quality = prompt("Enter Chord Quality (major, minor, diminished, dominant7, major7, minor7, sus2, sus4):", "major") as any;
-    if (!quality) return;
-
-    // Find measure related to this line roughly
-    const line = musicalDocument.lyrics.find(l => l.id === lineId);
-    const sec = musicalDocument.sections.find(s => s.id === line?.sectionId);
-    const measure = sec ? sec.startMeasure : 1;
-
-    const newChord = {
-      id: `chord_${Math.random().toString(36).substring(2, 9)}`,
-      root: root as any,
-      quality: quality || "major",
-      measure,
-      beat: Math.min(wordIdx + 1, 4),
-      duration: 4,
-    };
-
-    updateChords([...musicalDocument.chords, newChord]);
+  // Syllable click → the core Phase 1 interaction
+  const handleSyllableClick = (syllableId: string) => {
+    clearSelection();
+    setSelectedSyllableId(selectedSyllableId === syllableId ? null : syllableId);
   };
 
+  // ── RENDER ─────────────────────────────────────────────
+
   return (
-    <div className="surface-panel p-5 min-h-[500px] flex flex-col gap-4 relative">
+    <div className="surface-panel p-5 min-h-[500px] flex flex-col gap-4">
+      {/* Header */}
       <div className="flex items-center justify-between border-b border-border pb-3">
+        <h2 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">
+          {activeMode === "lyrics" && "Lyrics"}
+          {activeMode === "chords" && "Lyrics + Chords"}
+          {activeMode === "melody" && "Melody"}
+          {activeMode === "theory" && "Theory Overlay"}
+        </h2>
         <div className="flex items-center gap-2">
-          <h2 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">
-            Song Canvas — {activeMode.toUpperCase()} VIEW
-          </h2>
-        </div>
-        <div className="flex gap-2">
           {isEditing ? (
-            <Button size="sm" variant="default" onClick={handleSaveEdit} className="gap-1.5">
+            <Button size="sm" onClick={handleSaveEdit} className="gap-1.5">
               <Check className="size-3.5" />
-              Done Editing
+              Done
             </Button>
           ) : (
             <Button size="sm" variant="outline" onClick={handleStartEdit} className="gap-1.5">
               <Edit3 className="size-3.5" />
-              Write Lyrics & Sections
+              Write
             </Button>
           )}
         </div>
       </div>
 
+      {/* Edit mode */}
       {isEditing ? (
         <div className="flex-1 flex flex-col gap-2">
           <Textarea
             ref={textareaRef}
             value={textValue}
             onChange={(e) => setTextValue(e.target.value)}
-            className="flex-1 min-h-[400px] resize-none font-mono text-sm leading-6 p-4 focus:ring-primary focus:border-primary"
-            placeholder="Type lyrics here... Use bracket headers like [Verse 1] or [Chorus] to structure sections."
+            className="flex-1 min-h-[400px] resize-none font-mono text-sm leading-7 p-4"
+            placeholder={
+              "Type your lyrics here.\n\nUse [Section Name] headers like [Verse 1] or [Chorus] to define structure.\n\nExample:\n\n[Verse 1]\nI waited for you in the rain\n\n[Chorus]\nCome back to me"
+            }
+            spellCheck
           />
-          <div className="text-xs text-muted-foreground/60 flex justify-between">
-            <span>Press Cmd+S / Ctrl+S to save changes</span>
-            <span>Structured parsing mode active</span>
-          </div>
+          <p className="text-[11px] text-muted-foreground/50">
+            ⌘S / Ctrl+S to save · Section headers: [Verse 1], [Chorus], [Bridge]
+          </p>
         </div>
       ) : (
-        <div className="flex-1 space-y-6 overflow-y-auto pr-1">
+        /* Render mode */
+        <div className="flex-1 space-y-8 overflow-y-auto pr-1" onClick={() => clearSelection()}>
           {musicalDocument.sections.map((section) => {
             const sectionLines = musicalDocument.lyrics.filter((l) => l.sectionId === section.id);
 
             return (
-              <div key={section.id} className="space-y-3 group/section border-l-2 border-border pl-4 hover:border-primary/40 transition-colors">
-                <div className="flex items-center gap-2">
-                  <span className="font-mono text-xs uppercase tracking-widest text-primary font-semibold">
+              <div
+                key={section.id}
+                className="space-y-4 border-l-2 border-border pl-4 hover:border-primary/30 transition-colors"
+              >
+                {/* Section label */}
+                <div className="flex items-baseline gap-3">
+                  <span className="font-mono text-[11px] uppercase tracking-widest font-semibold text-primary">
                     {section.label}
                   </span>
                   <span className="text-[10px] text-muted-foreground/40 font-mono">
-                    m.{section.startMeasure} - {section.endMeasure}
+                    m.{section.startMeasure}–{section.endMeasure}
                   </span>
                 </div>
 
-                <div className="space-y-4">
-                  {sectionLines.map((line) => {
-                    return (
-                      <div key={line.id} className="space-y-1 relative">
-                        {/* Chord track bar above lyrics */}
-                        {activeMode !== "lyrics" && (
-                          <div className="flex gap-2 min-h-6 items-center flex-wrap">
-                            {line.words.map((word, wordIdx) => {
-                              // Find chord matching this approximate section position if any
-                              const matchedChord = musicalDocument.chords.find(
-                                (c) =>
-                                  c.measure === section.startMeasure &&
-                                  c.beat === Math.min(wordIdx + 1, 4)
-                              );
+                {/* Lines */}
+                <div className="space-y-5">
+                  {sectionLines.map((line) => (
+                    <div key={line.id} className="space-y-1" onClick={(e) => e.stopPropagation()}>
+                      {/* Chord row (shown in chords / melody / theory modes) */}
+                      {activeMode !== "lyrics" && (
+                        <div className="flex flex-wrap gap-x-3 gap-y-1 items-end min-h-6 mb-1">
+                          {line.words.map((word, wordIdx) => {
+                            const matchedChord = musicalDocument.chords.find(
+                              (c) =>
+                                c.measure === section.startMeasure &&
+                                c.beat === Math.min(wordIdx + 1, 4),
+                            );
 
-                              if (matchedChord) {
-                                const activeAnalysis = parsedKey
-                                  ? analyseChord(
-                                      buildChord(matchedChord.root, matchedChord.quality),
-                                      parsedKey
-                                    )
-                                  : null;
+                            if (!matchedChord) {
+                              return (
+                                <span
+                                  key={word.id}
+                                  className="text-[10px] text-transparent select-none"
+                                >
+                                  {word.text}
+                                </span>
+                              );
+                            }
+
+                            const chordAnalysis = parsedKey
+                              ? analyseChord(
+                                  buildChord(matchedChord.root, matchedChord.quality),
+                                  parsedKey,
+                                )
+                              : null;
+
+                            return (
+                              <div
+                                key={matchedChord.id}
+                                className="flex flex-col items-start gap-0.5"
+                              >
+                                <ChordSymbol
+                                  root={matchedChord.root}
+                                  quality={matchedChord.quality}
+                                  selected={selectedChordId === matchedChord.id}
+                                  onClick={() => handleChordClick(matchedChord.id)}
+                                />
+                                {theoryMode && chordAnalysis && (
+                                  <ScaleDegree
+                                    degree={chordAnalysis.degree}
+                                    quality={
+                                      matchedChord.quality.includes("minor") ? "minor" : "major"
+                                    }
+                                  />
+                                )}
+                              </div>
+                            );
+                          })}
+                        </div>
+                      )}
+
+                      {/* Lyric syllable row */}
+                      <div
+                        className="lyric-line flex flex-wrap items-baseline leading-relaxed"
+                        role="group"
+                        aria-label={`Lyric line: ${line.rawText}`}
+                      >
+                        {line.words.map((word, wIdx) => {
+                          const enriched = enrichWordWithStress(word);
+
+                          return (
+                            <span
+                              key={word.id}
+                              className="inline-flex items-baseline mr-2"
+                              aria-label={word.text}
+                            >
+                              {enriched.map((syllable, sIdx) => {
+                                const alignment = musicalDocument.alignments.find(
+                                  (a) => a.syllableId === syllable.id,
+                                );
+                                const hasAlignment = !!alignment;
+
+                                // Compute prosody conflict if aligned
+                                let prosodyConflict = false;
+                                if (hasAlignment) {
+                                  const noteId = alignment.noteIds[0];
+                                  const note = musicalDocument.notes.find((n) => n.id === noteId);
+                                  if (note) {
+                                    const bStr = beatStrength(
+                                      note.beat,
+                                      musicalDocument.timeSignature.numerator,
+                                    );
+                                    const { matchLevel } = evaluateProsodyMatch(
+                                      syllable.stress,
+                                      note.beat,
+                                    );
+                                    prosodyConflict = matchLevel === "mismatch";
+                                  }
+                                }
 
                                 return (
-                                  <div key={matchedChord.id} className="flex flex-col items-center">
-                                    <ChordSymbol
-                                      root={matchedChord.root}
-                                      quality={matchedChord.quality}
-                                      selected={selectedChordId === matchedChord.id}
-                                      onClick={() => handleChordClick(matchedChord.id)}
-                                    />
-                                    {theoryMode && activeAnalysis && (
-                                      <ScaleDegree
-                                        degree={activeAnalysis.degree}
-                                        quality={
-                                          matchedChord.quality.includes("minor") ? "minor" : "major"
-                                        }
-                                        className="mt-0.5"
-                                      />
-                                    )}
-                                  </div>
+                                  <SyllableChip
+                                    key={syllable.id}
+                                    syllable={syllable}
+                                    isSelected={selectedSyllableId === syllable.id}
+                                    hasAlignment={hasAlignment}
+                                    prosodyConflict={prosodyConflict}
+                                    isLastInWord={sIdx === enriched.length - 1}
+                                    onClick={() => handleSyllableClick(syllable.id)}
+                                  />
                                 );
-                              }
-
-                              // Allow placing chords on hover
-                              return (
-                                <button
-                                  key={word.id}
-                                  onClick={() => handleAddChordToLine(line.id, wordIdx)}
-                                  className="opacity-0 hover:opacity-100 focus:opacity-100 text-[10px] font-mono text-muted-foreground/40 hover:text-primary transition-opacity"
-                                >
-                                  +ch
-                                </button>
-                              );
-                            })}
-                          </div>
-                        )}
-
-                        {/* Lyrics lines */}
-                        <div className="lyric-line font-display text-foreground select-text">
-                          {line.words.map((word) => (
-                            <span key={word.id} className="mr-1.5 hover:text-primary transition-colors cursor-pointer">
-                              {word.text}
+                              })}
                             </span>
-                          ))}
-                        </div>
+                          );
+                        })}
                       </div>
-                    );
-                  })}
+                    </div>
+                  ))}
                 </div>
               </div>
             );
           })}
 
           {musicalDocument.lyrics.length === 0 && (
-            <div className="flex flex-col items-center justify-center py-20 text-center gap-2">
-              <span className="text-sm text-muted-foreground">This song has no lyrics yet.</span>
+            <div className="flex flex-col items-center justify-center py-24 text-center gap-3">
+              <p className="text-sm text-muted-foreground">No lyrics yet.</p>
               <Button size="sm" variant="outline" onClick={handleStartEdit}>
-                Add Lyrics
+                Write lyrics
               </Button>
             </div>
           )}
