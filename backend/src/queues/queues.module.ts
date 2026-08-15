@@ -23,7 +23,7 @@ const QUEUE_NAMES = [
     BullModule.forRootAsync({
       inject: [ConfigService],
       useFactory: (configService: ConfigService) => {
-        const redisUrl = configService.get<string>('database.redisUrl') ?? 'redis://localhost:6379';
+        const redisUrl = configService.get<string>('redis.url') ?? 'redis://localhost:6379';
         const url = new URL(redisUrl);
         return {
           connection: {

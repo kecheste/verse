@@ -39,16 +39,16 @@ export class PaginatedMeta {
 
 export class PaginatedResult<T> {
   @ApiProperty()
-  data: T[];
+  items: T[];
 
   @ApiProperty()
   meta: PaginatedMeta;
 
-  constructor(data: T[], total: number, pagination: PaginationDto) {
+  constructor(items: T[], total: number, pagination: PaginationDto) {
     const page = pagination.page ?? 1;
     const limit = pagination.limit ?? 20;
 
-    this.data = data;
+    this.items = items;
     this.meta = {
       page,
       limit,

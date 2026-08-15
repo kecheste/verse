@@ -21,6 +21,12 @@ export class UsersController {
     return this.usersService.getProfile(user.id);
   }
 
+  @Get()
+  @ApiOperation({ summary: 'Get all users' })
+  getUsers(): Promise<UserResponseDto[]> {
+    return this.usersService.findAll();
+  }
+
   @Patch('me')
   @ApiOperation({ summary: 'Update current user profile' })
   updateMe(

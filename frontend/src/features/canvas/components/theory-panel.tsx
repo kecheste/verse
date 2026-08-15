@@ -26,6 +26,7 @@ import {
   analyseChord,
 } from "@/music/theory";
 import { parseKey } from "@/music/theory";
+import { ChordSuggester } from "@/features/harmony/components/chord-suggester";
 import { cn } from "@/lib/utils";
 import { Music, Hash, Zap, AlertTriangle, CheckCircle, Info } from "lucide-react";
 
@@ -327,7 +328,7 @@ function ChordContextPanel() {
   const { musicalDocument, selectedChordId } = useCanvasStore();
   const chord = musicalDocument.chords.find((c) => c.id === selectedChordId);
   const parsedKey = parseKey(
-    `${musicalDocument.keySignature.root} ${musicalDocument.keySignature.scale}`,
+    `${musicalDocument.keySignature?.root ?? "C"} ${musicalDocument.keySignature?.scale ?? "major"}`,
   );
 
   if (!chord) return null;
@@ -391,6 +392,8 @@ function ChordContextPanel() {
           </div>
         </Section>
       )}
+
+      <ChordSuggester />
     </div>
   );
 }

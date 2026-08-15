@@ -14,38 +14,39 @@ export class SongsService extends BaseService<SongDocument> {
     super(songsRepo);
   }
 
-  override async findById(id: string): Promise<SongDocument | null> {
-    const song = await this.songsRepo.findById(id);
+  private mapSong(song: any) {
     if (!song) return null;
-
-    try {
-      const lyric = await this.lyricsService.getLyricsBySong(song.workspaceId.toString(), id);
-      if (lyric) {
-        const songObj = song.toObject ? song.toObject() : song;
-        return {
-          ...songObj,
-          lyrics: lyric.plainText || '',
-          musicalDocument: lyric.content || null,
-        } as any;
-      }
-    } catch (err) {
-      // Ignore or log error
+    const obj = song.toJSON ? song.toJSON() : song;
+    obj.id = obj._id ? obj._id.toString() : obj.id;
+    obj.collaboratorIds = obj.collaboratorIds || [];
+    obj.tags = obj.tags || [];
+    if (obj.musicalDocument && Object.keys(obj.musicalDocument).length === 0) {
+      delete obj.musicalDocument;
     }
+    delete obj._id;
+    delete obj.__v;
+    return obj;
+  }
 
-    return song;
+  override async findById(id: string): Promise<any> {
+    const song = await this.songsRepo.findById(id);
+    return this.mapSong(song);
   }
 
   async createSong(workspaceId: string, userId: string, dto: CreateSongDto) {
-    return this.songsRepo.create({
+    const song = await this.songsRepo.create({
       ...dto,
       workspaceId: workspaceId as any,
       albumId: dto.albumId ? (dto.albumId as any) : undefined,
       createdBy: userId as any,
     });
+    return this.mapSong(song);
   }
 
   async getWorkspaceSongs(workspaceId: string, query: QuerySongsDto) {
-    return this.songsRepo.findWorkspaceSongs(workspaceId, query);
+    const result = await this.songsRepo.findWorkspaceSongs(workspaceId, query);
+    result.items = result.items.map((s) => this.mapSong(s)) as any;
+    return result;
   }
 
   async updateSong(workspaceId: string, songId: string, dto: UpdateSongDto) {
@@ -54,49 +55,27 @@ export class SongsService extends BaseService<SongDocument> {
       throw new NotFoundException('Song not found in workspace');
     }
 
-    if (dto.musicalDocument) {
-      const doc = dto.musicalDocument;
-      
-      // Update key & bpm in song metadata
-      if (doc.keySignature) {
-        dto.key = `${doc.keySignature.root} ${doc.keySignature.scale}`;
-      }
-      
-      if (doc.tempo && doc.tempo.bpm) {
-        dto.bpm = doc.tempo.bpm;
-      }
-
-      // Extract plainText
-      let plainText = '';
-      if (Array.isArray(doc.lyrics)) {
-        plainText = doc.lyrics.map((l: any) => l.rawText).join('\n');
-      }
-
-      // Map sections
-      const sections = Array.isArray(doc.sections)
-        ? doc.sections.map((s: any) => ({
-            id: s.id,
-            name: s.name,
-            type: s.type || 'Verse',
-          }))
-        : [];
-
-      // Save to lyrics service
-      await this.lyricsService.updateLyrics(workspaceId, songId, song.createdBy.toString(), {
-        plainText,
-        content: doc,
-        sections,
-      });
-    }
-
-    const { musicalDocument, ...songUpdateData } = dto;
+    const { ...songUpdateData } = dto;
 
     await this.songsRepo.updateById(songId, {
       ...songUpdateData,
       albumId: songUpdateData.albumId ? (songUpdateData.albumId as any) : undefined,
     });
 
-    return this.findById(songId) as any;
+    return this.findById(songId);
+  }
+
+  async updateDocument(workspaceId: string, songId: string, document: any) {
+    const song = await this.songsRepo.findById(songId);
+    if (!song || song.workspaceId.toString() !== workspaceId) {
+      throw new NotFoundException('Song not found in workspace');
+    }
+
+    await this.songsRepo.updateById(songId, {
+      musicalDocument: document,
+    });
+
+    return this.findById(songId);
   }
 
   async deleteSong(workspaceId: string, songId: string) {

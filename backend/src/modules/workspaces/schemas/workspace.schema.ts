@@ -22,6 +22,9 @@ export class Workspace {
 
   @Prop({ default: false })
   isPersonal: boolean;
+
+  createdAt: Date;
+  updatedAt: Date;
 }
 
 export const WorkspaceSchema = SchemaFactory.createForClass(Workspace);

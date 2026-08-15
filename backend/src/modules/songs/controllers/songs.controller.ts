@@ -1,4 +1,4 @@
-import { Body, Controller, Delete, Get, Param, Patch, Post, Query, UseGuards } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Param, Patch, Post, Put, Query, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { JwtAuthGuard } from '../../../common/guards/auth.guard';
 import { CurrentUser } from '../../../common/decorators/current-user.decorator';
@@ -56,6 +56,17 @@ export class SongsController {
     @Body() dto: UpdateSongDto,
   ) {
     return this.songsService.updateSong(workspaceId, id, dto);
+  }
+
+  @Put(':id/document')
+  @Roles(Role.Owner, Role.Admin, Role.Editor)
+  @ApiOperation({ summary: 'Update the full MusicalDocument state' })
+  async updateDocument(
+    @CurrentWorkspace() workspaceId: string,
+    @Param('id', ObjectIdPipe) id: string,
+    @Body() document: any,
+  ) {
+    return this.songsService.updateDocument(workspaceId, id, document);
   }
 
   @Delete(':id')

@@ -10,17 +10,33 @@ export class AlbumsService extends BaseService<AlbumDocument> {
     super(albumsRepo);
   }
 
+  private mapAlbum(album: any) {
+    if (!album) return null;
+    const obj = album.toJSON ? album.toJSON() : album;
+    obj.id = obj._id ? obj._id.toString() : obj.id;
+    delete obj._id;
+    delete obj.__v;
+    return obj;
+  }
+
+  override async findById(id: string): Promise<any> {
+    const album = await this.albumsRepo.findById(id);
+    return this.mapAlbum(album);
+  }
+
   async createAlbum(workspaceId: string, userId: string, dto: CreateAlbumDto) {
-    return this.albumsRepo.create({
+    const album = await this.albumsRepo.create({
       ...dto,
       workspaceId: workspaceId as any,
       createdBy: userId as any,
       releaseDate: dto.releaseDate ? new Date(dto.releaseDate) : undefined,
     });
+    return this.mapAlbum(album);
   }
 
   async getWorkspaceAlbums(workspaceId: string) {
-    return this.albumsRepo.findByWorkspace(workspaceId);
+    const albums = await this.albumsRepo.findByWorkspace(workspaceId);
+    return albums.map((a) => this.mapAlbum(a));
   }
 
   async updateAlbum(workspaceId: string, albumId: string, dto: UpdateAlbumDto) {

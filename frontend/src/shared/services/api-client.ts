@@ -93,7 +93,8 @@ const createApiClient = (): AxiosInstance => {
       // 2. Rewrite /workspaces/:workspaceId/members -> /members
       // 3. Rewrite /workspaces/:workspaceId/albums -> /albums
       // 4. Rewrite /workspaces/:workspaceId/tasks -> /tasks
-      const workspaceSubresourceRegex = /^\/workspaces\/([^\/]+)\/(songs|members|albums|tasks)(.*)$/;
+      const workspaceSubresourceRegex =
+        /^\/workspaces\/([^\/]+)\/(songs|members|albums|tasks)(.*)$/;
       const match = rewrittenUrl.match(workspaceSubresourceRegex);
       if (match) {
         const workspaceId = match[1];
@@ -101,6 +102,13 @@ const createApiClient = (): AxiosInstance => {
         const rest = match[3];
         config.headers.set("x-workspace-id", workspaceId);
         rewrittenUrl = `/${resource}${rest}`;
+      }
+
+      // Also inject header for /workspaces/:workspaceId
+      const workspaceDetailRegex = /^\/workspaces\/([^\/]+)$/;
+      const detailMatch = rewrittenUrl.match(workspaceDetailRegex);
+      if (detailMatch) {
+        config.headers.set("x-workspace-id", detailMatch[1]);
       }
 
       // Also rewrite song-specific resources:
@@ -239,16 +247,23 @@ async function refreshAccessToken(): Promise<string | null> {
   return refreshPromise;
 }
 
+const unwrap = (res: any) => {
+  if (res && typeof res === "object" && "success" in res && "data" in res) {
+    return res.data;
+  }
+  return res;
+};
+
 /** Thin typed helpers so features never touch axios directly. */
 export const http = {
   get: async <T>(url: string, config?: AxiosRequestConfig): Promise<T> =>
-    (await apiClient.get<T>(url, config)).data,
+    unwrap((await apiClient.get<any>(url, config)).data),
   post: async <T>(url: string, data?: unknown, config?: AxiosRequestConfig): Promise<T> =>
-    (await apiClient.post<T>(url, data, config)).data,
+    unwrap((await apiClient.post<any>(url, data, config)).data),
   patch: async <T>(url: string, data?: unknown, config?: AxiosRequestConfig): Promise<T> =>
-    (await apiClient.patch<T>(url, data, config)).data,
+    unwrap((await apiClient.patch<any>(url, data, config)).data),
   put: async <T>(url: string, data?: unknown, config?: AxiosRequestConfig): Promise<T> =>
-    (await apiClient.put<T>(url, data, config)).data,
+    unwrap((await apiClient.put<any>(url, data, config)).data),
   delete: async <T>(url: string, config?: AxiosRequestConfig): Promise<T> =>
-    (await apiClient.delete<T>(url, config)).data,
+    unwrap((await apiClient.delete<any>(url, config)).data),
 };

@@ -105,7 +105,7 @@ function WorkspacesPage() {
                       return (
                         <UserAvatar
                           key={memberId}
-                          name={member?.name ?? "Member"}
+                          name={member ? `${member.firstName} ${member.lastName}` : "Member"}
                           colorKey={member?.avatarColor}
                           size="sm"
                           className="ring-2 ring-card"

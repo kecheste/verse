@@ -13,15 +13,37 @@ export interface AuthSession {
   refreshToken: string;
 }
 
+interface BackendAuthResponse {
+  user: User;
+  tokens: {
+    accessToken: string;
+    refreshToken: string;
+    expiresIn: string;
+  };
+}
+
+const mapSession = (res: BackendAuthResponse): AuthSession => ({
+  user: res.user,
+  accessToken: res.tokens.accessToken,
+  refreshToken: res.tokens.refreshToken,
+});
+
 export const authApi = {
-  login: (input: LoginInput) => http.post<AuthSession>("/auth/login", input),
-  register: (input: RegisterInput) => http.post<AuthSession>("/auth/register", input),
+  login: async (input: LoginInput) => {
+    const res = await http.post<BackendAuthResponse>("/auth/login", input);
+    return mapSession(res);
+  },
+  register: async (input: RegisterInput) => {
+    const { confirmPassword, ...payload } = input;
+    const res = await http.post<BackendAuthResponse>("/auth/register", payload);
+    return mapSession(res);
+  },
   forgotPassword: (input: ForgotPasswordInput) =>
     http.post<{ success: boolean }>("/auth/forgot-password", input),
   resetPassword: (input: ResetPasswordInput) =>
     http.post<{ success: boolean }>("/auth/reset-password", input),
   logout: () => http.post<{ success: boolean }>("/auth/logout"),
-  me: () => http.get<User>("/auth/me"),
-  updateProfile: (input: Partial<Pick<User, "name" | "email" | "handle">>) =>
-    http.patch<User>("/auth/me", input),
+  me: () => http.get<User>("/users/me"),
+  updateProfile: (input: Partial<Pick<User, "firstName" | "lastName" | "email" | "handle">>) =>
+    http.patch<User>("/users/me", input),
 };

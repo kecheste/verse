@@ -13,7 +13,10 @@ import type {
   Measure,
   TimeSignature,
   KeySignature,
+  Chord,
 } from "@/music/theory/musical-document";
+import abcjs from "abcjs";
+import { midiToNote } from "@/music/theory";
 
 export interface NotationRenderOptions {
   width?: number;
@@ -32,6 +35,7 @@ export interface NotationRenderer {
     measures: Measure[],
     key: KeySignature,
     time: TimeSignature,
+    chords: Chord[],
     options?: NotationRenderOptions,
   ): void;
 
@@ -105,9 +109,112 @@ export function createStubRenderer(): NotationRenderer {
   };
 }
 
+/**
+ * abcjs Renderer Implementation
+ */
+export function createAbcjsRenderer(): NotationRenderer {
+  let _container: HTMLElement | null = null;
+  let _visualObj: abcjs.TuneObjectArray | null = null;
+
+  return {
+    render(container, notes, measures, key, time, chords, options) {
+      _container = container;
+      container.innerHTML = "";
+
+      // 1. Build ABC String Header
+      // M: Meter
+      // L: Unit note length (we'll use 1/4 as base)
+      // K: Key
+      let abc = `X:1\n`;
+      abc += `M:${time.numerator}/${time.denominator}\n`;
+      abc += `L:1/4\n`;
+      abc += `K:${key.root}${key.scale.includes("minor") ? "m" : ""}\n`;
+
+      // 2. Build Notes and Measures
+      const maxMeasure = measures.length > 0 ? Math.max(...measures.map((m) => m.number)) : 0;
+
+      for (let m = 1; m <= maxMeasure; m++) {
+        const measureNotes = notes
+          .filter((n) => n.measure === m)
+          .sort((a, b) => a.startTick - b.startTick);
+        const measureChords = chords.filter((c) => c.measure === m).sort((a, b) => a.beat - b.beat);
+
+        let currentBeat = 1;
+
+        // Very basic mapping for Phase 2: just placing notes and chords sequentially
+        // A robust ABC generator would handle rests and exact tick timing.
+
+        // Add chords and notes
+        for (const chord of measureChords) {
+          abc += `"${chord.root}${chord.quality === "minor" ? "m" : ""}" `;
+        }
+
+        for (const note of measureNotes) {
+          const { note: pitch, octave, isAccidental } = midiToNote(note.midi);
+
+          // ABC pitch mapping:
+          // C4 (Middle C) = C
+          // C5 = c
+          // C3 = C,
+          let abcPitch = pitch.toUpperCase();
+          if (octave >= 5) {
+            abcPitch = pitch.toLowerCase();
+            for (let o = 5; o < octave; o++) abcPitch += "'";
+          } else if (octave < 4) {
+            for (let o = octave; o < 4; o++) abcPitch += ",";
+          }
+
+          if (isAccidental) {
+            if (pitch.includes("#")) abcPitch = "^" + abcPitch.replace("#", "");
+            else if (pitch.includes("b")) abcPitch = "_" + abcPitch.replace("b", "");
+          }
+
+          // Duration mapping (relative to L:1/4)
+          // 480 ticks = quarter note = 1
+          const durationRatio = note.durationTicks / 480;
+          let abcDur = "";
+          if (durationRatio !== 1) {
+            if (durationRatio === 0.5) abcDur = "/2";
+            else if (durationRatio === 2) abcDur = "2";
+            else if (durationRatio === 4) abcDur = "4";
+            else abcDur = durationRatio.toString(); // Fallback
+          }
+
+          abc += `${abcPitch}${abcDur} `;
+        }
+
+        abc += "| "; // Barline
+        if (m % 4 === 0) abc += "\n";
+      }
+
+      // 3. Render
+      _visualObj = abcjs.renderAbc(container, abc, {
+        responsive: "resize",
+        scale: options?.scale || 1.2,
+        add_classes: true, // Enables CSS styling of SVG elements
+      });
+    },
+
+    updateSelection(selectedNoteIds) {
+      // abcjs selection highlight requires traversing the SVG DOM using the classes it added
+      // For phase 2, we leave this as a stub since we need the DOM mapping.
+    },
+
+    updatePlayhead(tick) {},
+
+    resize(width, height) {},
+
+    destroy() {
+      if (_container) _container.innerHTML = "";
+      _container = null;
+      _visualObj = null;
+    },
+  };
+}
+
 export type RendererBackend = "stub" | "vexflow" | "verovio" | "abcjs";
 
-let _activeBackend: RendererBackend = "stub";
+let _activeBackend: RendererBackend = "abcjs";
 
 export function setRendererBackend(backend: RendererBackend): void {
   _activeBackend = backend;
@@ -115,10 +222,10 @@ export function setRendererBackend(backend: RendererBackend): void {
 
 export function createRenderer(): NotationRenderer {
   switch (_activeBackend) {
+    case "abcjs":
+      return createAbcjsRenderer();
     case "stub":
     default:
       return createStubRenderer();
-    // case "vexflow":
-    //   return createVexFlowRenderer();
   }
 }

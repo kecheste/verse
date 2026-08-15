@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { createFileRoute, Link, useParams } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import {
@@ -6,10 +6,13 @@ import {
   Settings,
   Music,
   FileText,
-  HelpCircle,
   Eye,
   Sliders,
   Cpu,
+  ArrowUpRight,
+  ArrowDownRight,
+  LayoutGrid,
+  Map,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { PageSkeleton } from "@/shared/components/skeletons";
@@ -20,11 +23,21 @@ import { SectionNavigator } from "@/features/canvas/components/section-navigator
 import { LyricsEditor } from "@/features/canvas/components/lyrics-editor";
 import { InspectorPanel } from "@/features/canvas/components/inspector-panel";
 import { PlaybackBar } from "@/features/canvas/components/playback-bar";
+import { BeatGrid } from "@/components/music/beat-grid";
+import { LeadSheet } from "@/features/canvas/components/lead-sheet";
+import { ChordChart } from "@/features/canvas/components/chord-chart";
+import { SongMap } from "@/features/analysis/components/song-map";
 import { usePlaybackStore } from "@/features/playback/playback-store";
 import { useKeyboardShortcuts } from "@/shared/hooks/use-keyboard-shortcuts";
 import { AutosaveIndicator, AnalysisStatusBadge } from "@/components/music/primitives";
 import type { SongStatus } from "@/shared/types/domain";
 import { useUiStore } from "@/shared/store/ui-store";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 
 import {
   songAudioQuery,
@@ -34,6 +47,7 @@ import {
   songVersionsQuery,
   useToggleTask,
   useUpdateSong,
+  useUpdateDocument,
 } from "@/features/songs/hooks/use-songs";
 import { useUserMap } from "@/features/profile/hooks/use-users";
 
@@ -53,15 +67,16 @@ function SongDetailPage() {
     songId: string;
   };
 
-  const song = useQuery(songDetailQuery(songId));
-  const versions = useQuery(songVersionsQuery(songId));
-  const audio = useQuery(songAudioQuery(songId));
-  const splitSheet = useQuery(songSplitSheetQuery(songId));
-  const tasks = useQuery(songTasksQuery(songId));
+  const song = useQuery(songDetailQuery(workspaceId, songId));
+  const versions = useQuery(songVersionsQuery(workspaceId, songId));
+  const audio = useQuery(songAudioQuery(workspaceId, songId));
+  const splitSheet = useQuery(songSplitSheetQuery(workspaceId, songId));
+  const tasks = useQuery(songTasksQuery(workspaceId, songId));
   const userMap = useUserMap();
 
-  const updateSong = useUpdateSong(songId);
-  const toggleTask = useToggleTask(songId);
+  const updateSong = useUpdateSong(workspaceId, songId);
+  const updateDocument = useUpdateDocument(workspaceId, songId);
+  const toggleTask = useToggleTask(workspaceId, songId);
 
   // Canvas State Store
   const {
@@ -80,11 +95,15 @@ function SongDetailPage() {
     setAutosaveState,
     undo,
     redo,
+    transposeSong,
   } = useCanvasStore();
 
   const { isPlaying, play, pause, seek, currentTick, ppqn } = usePlaybackStore();
 
   const { setActiveWorkspaceId, setActiveSongId } = useUiStore();
+
+  // Track when canvas store is fully populated
+  const [canvasReady, setCanvasReady] = useState(false);
 
   // Load song details into composition store on mount
   useEffect(() => {
@@ -103,11 +122,13 @@ function SongDetailPage() {
       }
       setActiveWorkspaceId(workspaceId);
       setActiveSongId(songId);
+      setCanvasReady(true);
     }
 
     return () => {
       setActiveWorkspaceId(null);
       setActiveSongId(null);
+      setCanvasReady(false);
     };
   }, [
     song.data?.id,
@@ -128,28 +149,20 @@ function SongDetailPage() {
     if (autosaveState === "dirty") {
       setAutosaveState("saving");
       const timer = setTimeout(() => {
-        // Sync to actual backend API
-        updateSong.mutate(
-          {
-            musicalDocument,
-            lyrics: musicalDocument.lyrics.map((l) => l.rawText).join("\n"),
-            musicalKey: `${musicalDocument.keySignature.root} ${musicalDocument.keySignature.scale}`,
-            bpm: usePlaybackStore.getState().tempo,
+        // Sync to actual backend API via the new document endpoint
+        updateDocument.mutate(musicalDocument, {
+          onSuccess: () => {
+            setAutosaveState("saved");
           },
-          {
-            onSuccess: () => {
-              setAutosaveState("saved");
-            },
-            onError: () => {
-              setAutosaveState("failed");
-            },
+          onError: () => {
+            setAutosaveState("failed");
           },
-        );
+        });
       }, 1500);
 
       return () => clearTimeout(timer);
     }
-  }, [autosaveState, musicalDocument, setAutosaveState, updateSong]);
+  }, [autosaveState, musicalDocument, setAutosaveState, updateDocument]);
 
   // Centralized keyboard command registry shortcuts
   useKeyboardShortcuts(
@@ -242,7 +255,7 @@ function SongDetailPage() {
     ],
   );
 
-  if (song.isPending) return <PageSkeleton />;
+  if (song.isPending || !canvasReady) return <PageSkeleton />;
   if (song.isError || !song.data) return <ErrorState onRetry={() => void song.refetch()} />;
 
   const current = song.data;
@@ -266,14 +279,49 @@ function SongDetailPage() {
                   {musicalDocument.keySignature?.root ? current.title : "Loading song..."}
                 </span>
                 <span className="text-[10px] bg-accent/80 text-muted-foreground px-2 py-0.5 rounded border border-border">
-                  m. {musicalDocument.sections.length} sections
+                  m. {musicalDocument.sections?.length || 0} sections
                 </span>
               </div>
-              <span className="text-xs text-muted-foreground leading-none mt-0.5">
-                {musicalDocument.keySignature.root} {musicalDocument.keySignature.scale} ·{" "}
-                {usePlaybackStore.getState().tempo} BPM · updated{" "}
-                {formatRelative(current.updatedAt)}
-              </span>
+              <div className="flex items-center text-xs text-muted-foreground leading-none mt-0.5 gap-2">
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <button className="flex items-center gap-1 hover:text-foreground transition-colors font-mono">
+                      {musicalDocument.keySignature?.root || "C"} {musicalDocument.keySignature?.scale || "major"}
+                    </button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="start" className="w-48 text-xs font-mono">
+                    <DropdownMenuItem
+                      onClick={() => transposeSong(1)}
+                      className="gap-2 cursor-pointer"
+                    >
+                      <ArrowUpRight className="size-3.5 text-primary" /> +1 Semitone
+                    </DropdownMenuItem>
+                    <DropdownMenuItem
+                      onClick={() => transposeSong(-1)}
+                      className="gap-2 cursor-pointer"
+                    >
+                      <ArrowDownRight className="size-3.5 text-melody" /> -1 Semitone
+                    </DropdownMenuItem>
+                    <DropdownMenuItem
+                      onClick={() => transposeSong(2)}
+                      className="gap-2 cursor-pointer"
+                    >
+                      <ArrowUpRight className="size-3.5 text-primary" /> +2 Semitones (Whole Step)
+                    </DropdownMenuItem>
+                    <DropdownMenuItem
+                      onClick={() => transposeSong(-2)}
+                      className="gap-2 cursor-pointer"
+                    >
+                      <ArrowDownRight className="size-3.5 text-melody" /> -2 Semitones (Whole Step)
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+
+                <span>·</span>
+                <span>{usePlaybackStore.getState().tempo} BPM</span>
+                <span>·</span>
+                <span>updated {formatRelative(current.updatedAt)}</span>
+              </div>
             </div>
           </div>
 
@@ -314,12 +362,39 @@ function SongDetailPage() {
                 Melody
               </Button>
               <Button
-                variant={theoryMode ? "default" : "outline"}
+                variant={activeMode === "lead-sheet" ? "default" : "outline"}
                 size="sm"
                 className="h-8 text-xs gap-1"
+                onClick={() => setActiveMode("lead-sheet")}
+              >
+                <FileText className="size-3.5" />
+                Lead Sheet
+              </Button>
+              <Button
+                variant={activeMode === "chord-chart" ? "default" : "outline"}
+                size="sm"
+                className="h-8 text-xs gap-1"
+                onClick={() => setActiveMode("chord-chart")}
+              >
+                <LayoutGrid className="size-3.5" />
+                Chord Chart
+              </Button>
+              <Button
+                variant={activeMode === "song-map" ? "default" : "outline"}
+                size="sm"
+                className="h-8 text-xs gap-1"
+                onClick={() => setActiveMode("song-map")}
+              >
+                <Map className="size-3.5" />
+                Song Map
+              </Button>
+              <Button
+                variant={theoryMode ? "default" : "outline"}
+                size="sm"
+                className="h-8 text-xs gap-1 ml-2 border-primary/20"
                 onClick={() => setTheoryMode(!theoryMode)}
               >
-                <Cpu className="size-3.5" />
+                <Cpu className="size-3.5 text-primary" />
                 Theory
               </Button>
             </div>
@@ -334,7 +409,24 @@ function SongDetailPage() {
       <div className="flex-1 grid gap-4 p-4 lg:grid-cols-[minmax(0,1fr)_340px] overflow-hidden bg-background/50 grid-noise">
         {/* Left Workspace */}
         <section className="flex flex-col gap-4 overflow-y-auto">
-          <LyricsEditor />
+          {activeMode === "song-map" ? (
+            <SongMap />
+          ) : activeMode === "lead-sheet" ? (
+            <LeadSheet />
+          ) : activeMode === "chord-chart" ? (
+            <ChordChart />
+          ) : activeMode !== "melody" ? (
+            <LyricsEditor />
+          ) : (
+            <div className="flex flex-col h-full gap-4">
+              <div className="flex-1 min-h-[300px]">
+                <LyricsEditor />
+              </div>
+              <div className="flex-1 min-h-[300px]">
+                <BeatGrid />
+              </div>
+            </div>
+          )}
         </section>
 
         {/* Right Inspector */}

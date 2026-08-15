@@ -40,11 +40,9 @@ export class VersionsService extends BaseService<VersionDocument> {
       metadataSnapshot: {
         title: song.title,
         status: song.status,
-        key: song.key,
-        bpm: song.bpm,
-        timeSignature: song.timeSignature,
         genre: song.genre,
         tags: song.tags,
+        musicalDocument: song.musicalDocument,
       },
       changelog: dto.changelog,
       createdBy: userId as any,

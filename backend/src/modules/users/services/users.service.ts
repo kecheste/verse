@@ -71,6 +71,11 @@ export class UsersService extends BaseService<UserDocument> {
     return toUserEntity(user);
   }
 
+  async findAll(): Promise<UserEntity[]> {
+    const users = await this.usersRepository.findMany();
+    return users.map(toUserEntity);
+  }
+
   async updateProfile(
     userId: string,
     dto: UpdateProfileDto,

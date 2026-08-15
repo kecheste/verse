@@ -11,7 +11,7 @@ export const REDIS_CLIENT = 'REDIS_CLIENT';
       provide: REDIS_CLIENT,
       useFactory: (configService: ConfigService) => {
         const redisUrl =
-          configService.get<string>('database.redisUrl') ??
+          configService.get<string>('redis.url') ??
           'redis://localhost:6379';
         return new Redis(redisUrl, { maxRetriesPerRequest: null });
       },

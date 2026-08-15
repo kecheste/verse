@@ -48,7 +48,7 @@ export function useLogin() {
     onSuccess: async (session) => {
       setSession(session.user, session.accessToken, session.refreshToken);
       queryClient.setQueryData(authKeys.me(), session.user);
-      toast.success(`Welcome back, ${session.user.name.split(" ")[0]}`);
+      toast.success(`Welcome back, ${session.user.firstName}`);
       await navigate({ to: "/app/workspaces" });
     },
     onError: (error: ApiError) => toast.error(error.message),

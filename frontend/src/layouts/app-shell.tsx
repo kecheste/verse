@@ -212,7 +212,7 @@ export function AppShell() {
                     <Skeleton className="size-7 rounded-full" />
                   ) : (
                     <UserAvatar
-                      name={user?.name ?? "Verse user"}
+                      name={user ? `${user.firstName} ${user.lastName}` : "Verse user"}
                       colorKey={user?.avatarColor}
                       size="sm"
                     />
@@ -221,7 +221,9 @@ export function AppShell() {
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-56">
                 <DropdownMenuLabel className="space-y-0.5">
-                  <span className="block text-sm font-medium">{user?.name ?? "Verse user"}</span>
+                  <span className="block text-sm font-medium">
+                    {user ? `${user.firstName} ${user.lastName}` : "Verse user"}
+                  </span>
                   <span className="block text-xs font-normal text-muted-foreground">
                     {user?.email ?? ""}
                   </span>

@@ -162,7 +162,7 @@ export function LyricsEditor() {
   // ── Theory helpers ─────────────────────────────────────
 
   const parsedKey = parseKey(
-    `${musicalDocument.keySignature.root} ${musicalDocument.keySignature.scale}`,
+    `${musicalDocument.keySignature?.root ?? "C"} ${musicalDocument.keySignature?.scale ?? "major"}`,
   );
 
   // Chord click

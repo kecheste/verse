@@ -4,16 +4,17 @@ import { songApi, type SongListFilters } from "../api/song-api";
 import type { ApiError } from "@/shared/services/api-client";
 import type { Song } from "@/shared/types/domain";
 import type { AudioIdeaInput, CreateSongInput, VersionInput } from "../schemas/song-schemas";
+import type { MusicalDocument } from "@/music/theory/musical-document";
 
 export const songKeys = {
   all: ["songs"] as const,
   list: (workspaceId: string, filters: SongListFilters) =>
     [...songKeys.all, "list", workspaceId, filters] as const,
-  detail: (songId: string) => [...songKeys.all, "detail", songId] as const,
-  versions: (songId: string) => [...songKeys.all, songId, "versions"] as const,
-  audio: (songId: string) => [...songKeys.all, songId, "audio"] as const,
-  splitSheet: (songId: string) => [...songKeys.all, songId, "split-sheet"] as const,
-  tasks: (songId: string) => [...songKeys.all, songId, "tasks"] as const,
+  detail: (workspaceId: string, songId: string) => [...songKeys.all, "detail", workspaceId, songId] as const,
+  versions: (workspaceId: string, songId: string) => [...songKeys.all, workspaceId, songId, "versions"] as const,
+  audio: (workspaceId: string, songId: string) => [...songKeys.all, workspaceId, songId, "audio"] as const,
+  splitSheet: (workspaceId: string, songId: string) => [...songKeys.all, workspaceId, songId, "split-sheet"] as const,
+  tasks: (workspaceId: string, songId: string) => [...songKeys.all, workspaceId, songId, "tasks"] as const,
 };
 
 export const songListQuery = (workspaceId: string, filters: SongListFilters = {}) =>
@@ -22,34 +23,34 @@ export const songListQuery = (workspaceId: string, filters: SongListFilters = {}
     queryFn: () => songApi.list(workspaceId, filters),
   });
 
-export const songDetailQuery = (songId: string) =>
+export const songDetailQuery = (workspaceId: string, songId: string) =>
   queryOptions({
-    queryKey: songKeys.detail(songId),
-    queryFn: () => songApi.detail(songId),
+    queryKey: songKeys.detail(workspaceId, songId),
+    queryFn: () => songApi.detail(workspaceId, songId),
   });
 
-export const songVersionsQuery = (songId: string) =>
+export const songVersionsQuery = (workspaceId: string, songId: string) =>
   queryOptions({
-    queryKey: songKeys.versions(songId),
-    queryFn: () => songApi.versions(songId),
+    queryKey: songKeys.versions(workspaceId, songId),
+    queryFn: () => songApi.versions(workspaceId, songId),
   });
 
-export const songAudioQuery = (songId: string) =>
+export const songAudioQuery = (workspaceId: string, songId: string) =>
   queryOptions({
-    queryKey: songKeys.audio(songId),
-    queryFn: () => songApi.audioIdeas(songId),
+    queryKey: songKeys.audio(workspaceId, songId),
+    queryFn: () => songApi.audioIdeas(workspaceId, songId),
   });
 
-export const songSplitSheetQuery = (songId: string) =>
+export const songSplitSheetQuery = (workspaceId: string, songId: string) =>
   queryOptions({
-    queryKey: songKeys.splitSheet(songId),
-    queryFn: () => songApi.splitSheet(songId),
+    queryKey: songKeys.splitSheet(workspaceId, songId),
+    queryFn: () => songApi.splitSheet(workspaceId, songId),
   });
 
-export const songTasksQuery = (songId: string) =>
+export const songTasksQuery = (workspaceId: string, songId: string) =>
   queryOptions({
-    queryKey: songKeys.tasks(songId),
-    queryFn: () => songApi.tasks(songId),
+    queryKey: songKeys.tasks(workspaceId, songId),
+    queryFn: () => songApi.tasks(workspaceId, songId),
   });
 
 export function useSongs(workspaceId: string, filters: SongListFilters = {}) {
@@ -68,49 +69,60 @@ export function useCreateSong(workspaceId: string) {
   });
 }
 
-export function useUpdateSong(songId: string) {
+export function useUpdateSong(workspaceId: string, songId: string) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (input: Partial<Song>) => songApi.update(songId, input),
+    mutationFn: (input: Partial<Song>) => songApi.update(workspaceId, songId, input),
     onSuccess: async (song) => {
-      queryClient.setQueryData(songKeys.detail(songId), song);
+      queryClient.setQueryData(songKeys.detail(workspaceId, songId), song);
       await queryClient.invalidateQueries({ queryKey: songKeys.all });
     },
     onError: (error: ApiError) => toast.error(error.message),
   });
 }
 
-export function useCreateVersion(songId: string) {
+export function useUpdateDocument(workspaceId: string, songId: string) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (input: VersionInput) => songApi.createVersion(songId, input),
+    mutationFn: (document: MusicalDocument) => songApi.updateDocument(workspaceId, songId, document),
+    onSuccess: async (song) => {
+      queryClient.setQueryData(songKeys.detail(workspaceId, songId), song);
+    },
+    onError: (error: ApiError) => toast.error(error.message),
+  });
+}
+
+export function useCreateVersion(workspaceId: string, songId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (input: VersionInput) => songApi.createVersion(workspaceId, songId, input),
     onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: songKeys.versions(songId) });
+      await queryClient.invalidateQueries({ queryKey: songKeys.versions(workspaceId, songId) });
       toast.success("Version saved");
     },
     onError: (error: ApiError) => toast.error(error.message),
   });
 }
 
-export function useCreateAudioIdea(songId: string) {
+export function useCreateAudioIdea(workspaceId: string, songId: string) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (input: AudioIdeaInput) => songApi.createAudioIdea(songId, input),
+    mutationFn: (input: AudioIdeaInput) => songApi.createAudioIdea(workspaceId, songId, input),
     onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: songKeys.audio(songId) });
+      await queryClient.invalidateQueries({ queryKey: songKeys.audio(workspaceId, songId) });
       toast.success("Audio idea uploaded");
     },
     onError: (error: ApiError) => toast.error(error.message),
   });
 }
 
-export function useToggleTask(songId: string) {
+export function useToggleTask(workspaceId: string, songId: string) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: ({ taskId, done }: { taskId: string; done: boolean }) =>
-      songApi.toggleTask(taskId, done),
+      songApi.toggleTask(workspaceId, taskId, done),
     onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: songKeys.tasks(songId) });
+      await queryClient.invalidateQueries({ queryKey: songKeys.tasks(workspaceId, songId) });
     },
     onError: (error: ApiError) => toast.error(error.message),
   });

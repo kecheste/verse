@@ -15,6 +15,25 @@ export class WorkspacesService extends BaseService<WorkspaceDocument> {
     super(workspacesRepo);
   }
 
+  async findById(id: string): Promise<any> {
+    const workspace = await this.workspacesRepo.findById(id);
+    if (!workspace) return null;
+
+    const members = await this.membersRepo.findWorkspaceMembers(workspace._id.toString());
+    return {
+      id: workspace._id.toString(),
+      name: workspace.name,
+      description: workspace.description || '',
+      avatarUrl: workspace.avatarUrl,
+      ownerId: workspace.ownerId.toString(),
+      memberIds: members.map((mem: any) => mem.userId._id ? mem.userId._id.toString() : mem.userId.toString()),
+      songCount: 0,
+      isPersonal: workspace.isPersonal || false,
+      createdAt: workspace.createdAt,
+      updatedAt: workspace.updatedAt,
+    };
+  }
+
   async createWorkspace(userId: string, dto: CreateWorkspaceDto): Promise<WorkspaceDocument> {
     const slug = dto.name
       .toLowerCase()
@@ -39,15 +58,49 @@ export class WorkspacesService extends BaseService<WorkspaceDocument> {
       status: 'active',
     });
 
-    return workspace;
+    return {
+      id: workspace._id.toString(),
+      name: workspace.name,
+      description: workspace.description || '',
+      avatarUrl: workspace.avatarUrl,
+      ownerId: workspace.ownerId.toString(),
+      memberIds: [userId],
+      songCount: 0,
+      isPersonal: workspace.isPersonal || false,
+      createdAt: workspace.createdAt,
+      updatedAt: workspace.updatedAt,
+    } as any;
   }
 
   async getUserWorkspaces(userId: string) {
     const memberships = await this.membersRepo.findUserWorkspaces(userId);
-    return memberships.map((m) => ({
-      workspace: m.workspaceId,
-      role: m.role,
-    }));
+    
+    const items = await Promise.all(
+      memberships.map(async (m) => {
+        const workspace = m.workspaceId as any;
+        const members = await this.membersRepo.findWorkspaceMembers(workspace._id.toString());
+        
+        return {
+          id: workspace._id.toString(),
+          name: workspace.name,
+          description: workspace.description || '',
+          avatarUrl: workspace.avatarUrl,
+          ownerId: workspace.ownerId.toString(),
+          memberIds: members.map((mem: any) => mem.userId._id ? mem.userId._id.toString() : mem.userId.toString()),
+          songCount: 0,
+          isPersonal: workspace.isPersonal || false,
+          createdAt: workspace.createdAt,
+          updatedAt: workspace.updatedAt,
+        };
+      })
+    );
+
+    return {
+      items,
+      total: items.length,
+      page: 1,
+      limit: 100,
+    };
   }
 
   async updateWorkspace(workspaceId: string, dto: UpdateWorkspaceDto) {

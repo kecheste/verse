@@ -22,6 +22,8 @@ import {
   CheckCircle,
 } from "lucide-react";
 import { TheoryPanel } from "./theory-panel";
+import { SongConceptForm } from "@/features/songs/components/song-concept-form";
+import { SongHealth } from "@/features/analysis/components/song-health";
 import { SONG_STATUSES, SONG_STATUS_LABEL } from "@/shared/constants/app";
 import type { SongStatus } from "@/shared/types/domain";
 import type { AnalysisInsight } from "@/music/theory/musical-document";
@@ -96,7 +98,7 @@ export function InspectorPanel({
   };
 
   const hasSelection = !!selectedSyllableId || !!selectedChordId || selectedNoteIds.length > 0;
-  const insights = musicalDocument.analysis.insights;
+  const insights = musicalDocument.analysis?.insights ?? [];
 
   return (
     <div className="surface-panel h-full flex flex-col min-h-[500px]">
@@ -152,11 +154,11 @@ export function InspectorPanel({
               <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                 Collaborators
               </h3>
-              {collaborators.length === 0 ? (
+              {(collaborators ?? []).length === 0 ? (
                 <p className="text-xs text-muted-foreground/60 italic">No collaborators.</p>
               ) : (
                 <ul className="space-y-2">
-                  {collaborators.map((id) => {
+                  {(collaborators ?? []).map((id) => {
                     const person = userMap.get(id);
                     return (
                       <li key={id} className="flex items-center gap-2.5 text-sm">
@@ -171,38 +173,16 @@ export function InspectorPanel({
               )}
             </div>
 
-            {musicalDocument.concept && (
-              <div className="border-t border-border pt-3 space-y-2">
-                <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                  Song Concept
-                </h3>
-                {musicalDocument.concept.theme && (
-                  <div className="text-xs">
-                    <span className="text-muted-foreground">Theme: </span>
-                    {musicalDocument.concept.theme}
-                  </div>
-                )}
-                {musicalDocument.concept.mood && (
-                  <div className="text-xs">
-                    <span className="text-muted-foreground">Mood: </span>
-                    {musicalDocument.concept.mood}
-                  </div>
-                )}
-                {musicalDocument.concept.pointOfView && (
-                  <div className="text-xs">
-                    <span className="text-muted-foreground">POV: </span>
-                    {musicalDocument.concept.pointOfView}
-                  </div>
-                )}
-              </div>
-            )}
+            <div className="border-t border-border pt-3">
+              <SongConceptForm />
+            </div>
 
             <div className="border-t border-border pt-3 space-y-2">
               <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                 Song Status
               </h3>
               <Select
-                defaultValue="drafting"
+                defaultValue="IN_PROGRESS"
                 onValueChange={(val) => onUpdateStatus(val as SongStatus)}
               >
                 <SelectTrigger className="w-full text-xs h-8">
@@ -222,30 +202,12 @@ export function InspectorPanel({
           <TabsContent value="insights" className="space-y-3 m-0">
             <div className="flex items-center gap-2 text-primary pb-1">
               <Lightbulb className="size-3.5" />
-              <span className="text-[11px] font-semibold uppercase tracking-wider">Analysis</span>
-              <span className="ml-auto text-[10px] text-muted-foreground capitalize">
-                {musicalDocument.analysis.status}
+              <span className="text-[11px] font-semibold uppercase tracking-wider">
+                Song Health
               </span>
             </div>
 
-            {insights.length > 0 ? (
-              <div className="space-y-2">
-                {insights.map((insight) => (
-                  <InsightCard key={insight.id} insight={insight} />
-                ))}
-              </div>
-            ) : (
-              <div className="text-center py-10 space-y-2">
-                <p className="text-xs text-muted-foreground">No insights yet.</p>
-                <p className="text-[11px] text-muted-foreground/60">
-                  {musicalDocument.analysis.status === "idle"
-                    ? "Analysis hasn't run for this song yet."
-                    : musicalDocument.analysis.status === "processing"
-                      ? "Analysis is running…"
-                      : "Add lyrics, notes, and chords to enable insights."}
-                </p>
-              </div>
-            )}
+            <SongHealth />
           </TabsContent>
 
           <TabsContent value="branch" className="space-y-4 m-0">
@@ -355,7 +317,7 @@ export function InspectorPanel({
               </p>
             ) : (
               <ul className="space-y-1.5">
-                {tasksList.map((task) => (
+                {(tasksList ?? []).map((task) => (
                   <li
                     key={task.id}
                     className="flex items-center gap-2.5 p-2.5 bg-accent/20 rounded border border-border text-xs"
@@ -378,7 +340,7 @@ export function InspectorPanel({
           </TabsContent>
 
           <TabsContent value="splits" className="space-y-3 m-0">
-            {splitSheetData ? (
+            {splitSheetData && splitSheetData.entries?.length > 0 ? (
               <div className="space-y-3">
                 <div className="flex items-center justify-between text-xs border-b border-border pb-2">
                   <span className="font-semibold flex items-center gap-1">
@@ -389,7 +351,7 @@ export function InspectorPanel({
                   </span>
                 </div>
                 <ul className="space-y-3 text-xs">
-                  {splitSheetData.entries.map((entry: any) => {
+                  {(splitSheetData.entries ?? []).map((entry: any) => {
                     const person = userMap.get(entry.userId);
                     return (
                       <li key={entry.userId} className="space-y-1">

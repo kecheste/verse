@@ -36,7 +36,7 @@ interface CanvasState {
   focusMode: boolean;
   performanceMode: boolean;
   theoryMode: boolean;
-  activeMode: "lyrics" | "chords" | "melody" | "theory";
+  activeMode: "lyrics" | "chords" | "melody" | "theory" | "lead-sheet" | "chord-chart" | "song-map";
 
   // Autosave
   autosaveState: AutosaveState;
@@ -63,13 +63,17 @@ interface CanvasState {
   updateLyrics: (rawLyrics: string) => void;
   updateChords: (chords: Chord[]) => void;
   updateNotes: (notes: MusicalNote[]) => void;
-  updateSections: (sections: Section[]) => void;
+  updateAlignments: (alignments: MusicalDocument["alignments"]) => void;
+  updateConcept: (concept: MusicalDocument["concept"]) => void;
+  transposeSong: (semitones: number) => void;
 
   // View toggles
   setFocusMode: (enabled: boolean) => void;
   setPerformanceMode: (enabled: boolean) => void;
   setTheoryMode: (enabled: boolean) => void;
-  setActiveMode: (mode: "lyrics" | "chords" | "melody" | "theory") => void;
+  setActiveMode: (
+    mode: "lyrics" | "chords" | "melody" | "theory" | "lead-sheet" | "chord-chart" | "song-map",
+  ) => void;
 
   // Selection actions
   setSelectedNoteIds: (ids: string[]) => void;
@@ -368,8 +372,45 @@ export const useCanvasStore = create<CanvasState>((set, get) => {
       get().updateDocument({ notes });
     },
 
-    updateSections: (sections) => {
+    updateSections: (sections: Section[]) => {
       get().updateDocument({ sections });
+    },
+
+    updateAlignments: (alignments) => {
+      get().updateDocument({ alignments });
+    },
+
+    updateConcept: (concept) => {
+      get().updateDocument({ concept });
+    },
+
+    transposeSong: (semitones) => {
+      const current = get().musicalDocument;
+
+      // We need to transpose the key signature, all notes, and all chords.
+      import("@/music/theory").then(({ transposeChromaticNote, transposeNote }) => {
+        const nextKey = {
+          ...current.keySignature,
+          root: transposeChromaticNote(current.keySignature.root, semitones),
+        };
+
+        const nextNotes = current.notes.map((n) => ({
+          ...n,
+          midi: transposeNote(n.midi, semitones),
+        }));
+
+        const nextChords = current.chords.map((c) => ({
+          ...c,
+          root: transposeChromaticNote(c.root, semitones),
+          bass: c.bass ? transposeChromaticNote(c.bass, semitones) : undefined,
+        }));
+
+        get().updateDocument({
+          keySignature: nextKey,
+          notes: nextNotes,
+          chords: nextChords,
+        });
+      });
     },
 
     setFocusMode: (focusMode) => set({ focusMode }),

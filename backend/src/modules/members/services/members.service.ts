@@ -26,7 +26,18 @@ export class MembersService extends BaseService<MemberDocument> {
   }
 
   async getWorkspaceMembers(workspaceId: string) {
-    return this.membersRepo.findWorkspaceMembers(workspaceId);
+    const members = await this.membersRepo.findWorkspaceMembers(workspaceId);
+    return members.map((m: any) => {
+      const u = m.userId;
+      return {
+        id: u._id.toString(),
+        email: u.email,
+        firstName: u.firstName,
+        lastName: u.lastName,
+        avatarColor: u.avatarUrl || '1',
+        role: m.role, // We merge the workspace role into the user for the frontend
+      };
+    });
   }
 
   async updateMemberRole(workspaceId: string, memberId: string, dto: UpdateMemberRoleDto) {

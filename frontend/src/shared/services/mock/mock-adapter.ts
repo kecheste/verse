@@ -1,6 +1,15 @@
 import type { AxiosAdapter, AxiosRequestConfig, AxiosResponse } from "axios";
 import type { ApiList } from "@/shared/types/api";
-import type { Song, SongStatus, Task, Workspace } from "@/shared/types/domain";
+import type {
+  AppNotification,
+  Comment,
+  Song,
+  SongStatus,
+  SongVersion,
+  Task,
+  User,
+  Workspace,
+} from "@/shared/types/domain";
 import { createId, currentUserId, db } from "./mock-db";
 
 type Params = Record<string, string>;
@@ -74,13 +83,14 @@ const routes: MockRoute[] = [
     method: "post",
     pattern: /^\/auth\/register$/,
     handle: ({ body }) => {
-      const name = String(body.name ?? "New Writer");
-      const email = String(body.email ?? "new@verse.studio");
-      const user = {
+      const user: User = {
         id: createId("u"),
-        name,
-        email,
-        handle: name.toLowerCase().replace(/[^a-z0-9]/g, ""),
+        firstName: body.firstName as string,
+        lastName: body.lastName as string,
+        email: body.email as string,
+        handle: String(`${body.firstName}${body.lastName}`)
+          .toLowerCase()
+          .replace(/[^a-z0-9]/g, ""),
         avatarColor: "3",
         role: "writer" as const,
       };
@@ -113,16 +123,17 @@ const routes: MockRoute[] = [
   },
   {
     method: "get",
-    pattern: /^\/auth\/me$/,
+    pattern: /^\/users\/me$/,
     handle: () => db.users.find((user) => user.id === currentUserId),
   },
   {
     method: "patch",
-    pattern: /^\/auth\/me$/,
+    pattern: /^\/users\/me$/,
     handle: ({ body }) => {
       const user = db.users.find((item) => item.id === currentUserId);
       if (!user) throw new MockHttpError(404, "User not found", "user_not_found");
-      if (typeof body.name === "string") user.name = body.name;
+      if (typeof body.firstName === "string") user.firstName = body.firstName;
+      if (typeof body.lastName === "string") user.lastName = body.lastName;
       if (typeof body.handle === "string") user.handle = body.handle;
       if (typeof body.email === "string") user.email = body.email;
       return user;
@@ -213,7 +224,7 @@ const routes: MockRoute[] = [
         workspaceId: workspace.id,
         albumId: (body.albumId as string | null) ?? null,
         title: String(body.title ?? "Untitled song"),
-        status: (body.status as SongStatus) ?? "idea",
+        status: (body.status as SongStatus) ?? "DRAFT",
         musicalKey: String(body.musicalKey ?? "C major"),
         bpm: Number(body.bpm ?? 100),
         tags: Array.isArray(body.tags) ? (body.tags as string[]) : [],

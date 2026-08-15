@@ -52,16 +52,29 @@ export function semitonesBetween(from: ChromaticNote, to: ChromaticNote): number
   return (pitchClass(to) - pitchClass(from) + 12) % 12;
 }
 
+/** Transposes a ChromaticNote by semitones */
+export function transposeChromaticNote(note: ChromaticNote, semitones: number): ChromaticNote {
+  const currentIdx = pitchClass(note);
+  const newIdx = (((currentIdx + semitones) % 12) + 12) % 12;
+  return CHROMATIC_NOTES[newIdx];
+}
+
 /** Note name + octave → MIDI note number (e.g. C4 = 60) */
 export function noteToMidi(note: ChromaticNote, octave: number): number {
   return (octave + 1) * 12 + pitchClass(note);
 }
 
-/** MIDI note number → { note, octave } */
-export function midiToNote(midi: number): { note: ChromaticNote; octave: number } {
+/** MIDI note number → { note, octave, isAccidental } */
+export function midiToNote(midi: number): {
+  note: ChromaticNote;
+  octave: number;
+  isAccidental: boolean;
+} {
+  const note = CHROMATIC_NOTES[midi % 12]!;
   return {
-    note: CHROMATIC_NOTES[midi % 12]!,
+    note,
     octave: Math.floor(midi / 12) - 1,
+    isAccidental: note.includes("#") || note.includes("b"),
   };
 }
 

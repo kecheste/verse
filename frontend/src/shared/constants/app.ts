@@ -1,13 +1,14 @@
 import type { SongStatus } from "@/shared/types/domain";
 
 export const SONG_STATUS_LABEL: Record<SongStatus, string> = {
-  idea: "Idea",
-  drafting: "Drafting",
-  review: "In review",
-  final: "Final",
+  DRAFT: "Idea",
+  IN_PROGRESS: "Drafting",
+  COMPLETED: "In review",
+  RELEASED: "Final",
+  ARCHIVED: "Archived",
 };
 
-export const SONG_STATUSES: SongStatus[] = ["idea", "drafting", "review", "final"];
+export const SONG_STATUSES: SongStatus[] = ["DRAFT", "IN_PROGRESS", "COMPLETED", "RELEASED", "ARCHIVED"];
 
 export const MUSICAL_KEYS = [
   "C major",

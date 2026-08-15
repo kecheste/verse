@@ -20,10 +20,10 @@ export class CreateSongDto {
   @IsEnum(SongStatus)
   status?: SongStatus;
 
-  @ApiPropertyOptional({ example: 'C Major' })
+  @ApiPropertyOptional({ example: 'C major' })
   @IsOptional()
   @IsString()
-  key?: string;
+  musicalKey?: string;
 
   @ApiPropertyOptional({ example: 120 })
   @IsOptional()
@@ -31,11 +31,6 @@ export class CreateSongDto {
   @Min(20)
   @Max(300)
   bpm?: number;
-
-  @ApiPropertyOptional({ example: '4/4' })
-  @IsOptional()
-  @IsString()
-  timeSignature?: string;
 
   @ApiPropertyOptional({ example: 'Pop Rock' })
   @IsOptional()
@@ -73,17 +68,14 @@ export class UpdateSongDto {
   @ApiPropertyOptional()
   @IsOptional()
   @IsString()
-  key?: string;
+  musicalKey?: string;
 
   @ApiPropertyOptional()
   @IsOptional()
   @IsInt()
+  @Min(20)
+  @Max(300)
   bpm?: number;
-
-  @ApiPropertyOptional()
-  @IsOptional()
-  @IsString()
-  timeSignature?: string;
 
   @ApiPropertyOptional()
   @IsOptional()
@@ -100,11 +92,6 @@ export class UpdateSongDto {
   @IsOptional()
   @IsString()
   coverImageUrl?: string;
-
-  @ApiPropertyOptional()
-  @IsOptional()
-  @IsObject()
-  musicalDocument?: Record<string, any>;
 }
 
 export class QuerySongsDto extends PaginationDto {

@@ -8,10 +8,13 @@ import {
 import { WORKSPACE_HEADER } from '../constants';
 import { isValidObjectId } from '../utils/mongo.helpers';
 import { RequestWithUser } from '../interfaces/request-with-user.interface';
+import { MembersRepository } from '../../modules/members/repositories/members.repository';
 
 @Injectable()
 export class WorkspaceGuard implements CanActivate {
-  canActivate(context: ExecutionContext): boolean {
+  constructor(private readonly membersRepo: MembersRepository) {}
+
+  async canActivate(context: ExecutionContext): Promise<boolean> {
     const request = context.switchToHttp().getRequest<RequestWithUser>();
     const workspaceId = request.headers[WORKSPACE_HEADER] as string | undefined;
 
@@ -25,12 +28,23 @@ export class WorkspaceGuard implements CanActivate {
       throw new BadRequestException('Invalid workspace ID');
     }
 
-    // Membership validation will be added in Phase 2
     request.workspaceId = workspaceId;
 
     if (!request.user) {
       throw new ForbiddenException('Authentication required');
     }
+
+    // Fetch the member from the workspace to get their role
+    const member = await this.membersRepo.findMember(
+      workspaceId,
+      request.user.id,
+    );
+    if (!member) {
+      throw new ForbiddenException('Not a member of this workspace');
+    }
+
+    // Attach role for RolesGuard
+    (request.user as any).role = member.role;
 
     return true;
   }

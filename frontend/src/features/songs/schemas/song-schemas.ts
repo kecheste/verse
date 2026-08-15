@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-export const songStatusValues = ["idea", "drafting", "review", "final"] as const;
+export const songStatusValues = ["DRAFT", "IN_PROGRESS", "COMPLETED", "RELEASED", "ARCHIVED"] as const;
 
 export const createSongSchema = z.object({
   title: z.string().min(1, "Give the song a title").max(120, "Keep the title under 120 characters"),

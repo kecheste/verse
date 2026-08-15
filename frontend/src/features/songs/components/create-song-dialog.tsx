@@ -41,7 +41,7 @@ export function CreateSongDialog({ workspaceId }: { workspaceId: string }) {
       title: "",
       musicalKey: "C major",
       bpm: 90,
-      status: "idea",
+      status: "DRAFT",
       albumId: null,
     },
   });

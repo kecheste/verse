@@ -146,7 +146,7 @@ function WorkspaceDetailPage() {
                       return (
                         <UserAvatar
                           key={id}
-                          name={person?.name ?? "Collaborator"}
+                          name={person ? `${person.firstName} ${person.lastName}` : "Collaborator"}
                           colorKey={person?.avatarColor}
                           size="sm"
                           className="ring-2 ring-card"
@@ -193,9 +193,13 @@ function WorkspaceDetailPage() {
           <ul className="space-y-3">
             {(members.data ?? []).map((member) => (
               <li key={member.id} className="surface-panel flex items-center gap-4 px-4 py-4">
-                <UserAvatar name={member.name} colorKey={member.avatarColor} size="lg" />
+                <UserAvatar
+                  name={`${member.firstName} ${member.lastName}`}
+                  colorKey={member.avatarColor}
+                  size="lg"
+                />
                 <div className="min-w-0">
-                  <p className="font-medium">{member.name}</p>
+                  <p className="font-medium">{`${member.firstName} ${member.lastName}`}</p>
                   <p className="text-sm text-muted-foreground">
                     @{member.handle} · {member.email}
                   </p>
@@ -230,7 +234,7 @@ function WorkspaceDetailPage() {
                     {task.title}
                   </span>
                   <span className="ml-auto text-xs text-muted-foreground">
-                    {assignee ? assignee.name : "Unassigned"}
+                    {assignee ? `${assignee.firstName} ${assignee.lastName}` : "Unassigned"}
                     {task.dueDate ? ` · due ${formatDate(task.dueDate)}` : ""}
                   </span>
                 </li>

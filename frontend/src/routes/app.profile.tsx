@@ -19,7 +19,8 @@ import { useAuthStore } from "@/features/auth/store/auth-store";
 import { useCurrentUser, useUpdateProfile } from "@/features/auth/hooks/use-auth";
 
 const schema = z.object({
-  name: z.string().min(2, "Tell us your name"),
+  firstName: z.string().min(1, "First name is required").max(50, "Too long"),
+  lastName: z.string().min(1, "Last name is required").max(50, "Too long"),
   handle: z
     .string()
     .min(2, "Pick a handle")
@@ -45,7 +46,11 @@ function ProfilePage() {
 
   const form = useForm<FormValues>({
     resolver: zodResolver(schema),
-    values: { name: user?.name ?? "", handle: user?.handle ?? "" },
+    values: {
+      firstName: user?.firstName ?? "",
+      lastName: user?.lastName ?? "",
+      handle: user?.handle ?? "",
+    },
   });
 
   if (isPending && !user) return <PageSkeleton />;
@@ -59,9 +64,13 @@ function ProfilePage() {
       />
 
       <div className="surface-panel flex items-center gap-4 p-5">
-        <UserAvatar name={user?.name ?? "Verse user"} colorKey={user?.avatarColor} size="lg" />
+        <UserAvatar
+          name={user ? `${user.firstName} ${user.lastName}` : "Verse user"}
+          colorKey={user?.avatarColor}
+          size="lg"
+        />
         <div>
-          <p className="font-medium">{user?.name}</p>
+          <p className="font-medium">{user ? `${user.firstName} ${user.lastName}` : ""}</p>
           <p className="text-sm text-muted-foreground">
             @{user?.handle} · {user?.email}
           </p>
@@ -77,19 +86,34 @@ function ProfilePage() {
           onSubmit={form.handleSubmit((values) => updateProfile.mutate(values))}
           noValidate
         >
-          <FormField
-            control={form.control}
-            name="name"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>Display name</FormLabel>
-                <FormControl>
-                  <Input {...field} />
-                </FormControl>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
+          <div className="flex gap-4">
+            <FormField
+              control={form.control}
+              name="firstName"
+              render={({ field }) => (
+                <FormItem className="flex-1">
+                  <FormLabel>First name</FormLabel>
+                  <FormControl>
+                    <Input {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <FormField
+              control={form.control}
+              name="lastName"
+              render={({ field }) => (
+                <FormItem className="flex-1">
+                  <FormLabel>Last name</FormLabel>
+                  <FormControl>
+                    <Input {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+          </div>
           <FormField
             control={form.control}
             name="handle"

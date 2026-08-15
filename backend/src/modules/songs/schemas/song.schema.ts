@@ -1,5 +1,6 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 import { HydratedDocument, Schema as MongooseSchema } from 'mongoose';
+import { MusicalDocument, MusicalDocumentSchema } from './musical-document.schema';
 
 export type SongDocument = HydratedDocument<Song>;
 
@@ -25,20 +26,26 @@ export class Song {
   @Prop({ required: true, enum: SongStatus, default: SongStatus.DRAFT })
   status: SongStatus;
 
-  @Prop({ trim: true })
-  key?: string;
+  @Prop({ default: 'C major' })
+  musicalKey: string;
 
-  @Prop({ min: 20, max: 300 })
-  bpm?: number;
+  @Prop({ default: 120 })
+  bpm: number;
 
-  @Prop({ trim: true, default: '4/4' })
-  timeSignature?: string;
+  @Prop({ type: MusicalDocumentSchema })
+  musicalDocument?: MusicalDocument;
 
   @Prop({ trim: true })
   genre?: string;
 
   @Prop({ type: [String], default: [] })
   tags: string[];
+
+  @Prop({ type: [{ type: MongooseSchema.Types.ObjectId, ref: 'User' }], default: [] })
+  collaboratorIds: MongooseSchema.Types.ObjectId[];
+
+  @Prop({ default: '' })
+  lyrics: string;
 
   @Prop()
   coverImageUrl?: string;

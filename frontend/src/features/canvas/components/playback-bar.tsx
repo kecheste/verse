@@ -36,13 +36,13 @@ export function PlaybackBar() {
 
   // Sync song settings to playback clock
   useEffect(() => {
-    if (musicalDocument) {
+    if (musicalDocument?.tempo?.bpm) {
       usePlaybackStore
         .getState()
         .syncSong(
           musicalDocument.tempo.bpm || 120,
           musicalDocument.ppqn || 480,
-          musicalDocument.timeSignature.numerator || 4,
+          musicalDocument.timeSignature?.numerator || 4,
         );
     }
   }, [musicalDocument]);
@@ -212,7 +212,7 @@ export function PlaybackBar() {
       <div className="flex items-center gap-4">
         <TimeSignatureDisplay
           numerator={beatsPerMeasure}
-          denominator={musicalDocument.timeSignature.denominator}
+          denominator={musicalDocument.timeSignature?.denominator ?? 4}
         />
 
         <TempoIndicator
@@ -227,7 +227,7 @@ export function PlaybackBar() {
         />
 
         <KeySignatureBadge
-          musicalKey={`${musicalDocument.keySignature.root} ${musicalDocument.keySignature.scale}`}
+          musicalKey={`${musicalDocument.keySignature?.root ?? "C"} ${musicalDocument.keySignature?.scale ?? "major"}`}
         />
       </div>
     </div>

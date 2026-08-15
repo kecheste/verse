@@ -4,11 +4,12 @@ export type UserRole = "owner" | "admin" | "writer" | "viewer";
 
 export interface User {
   id: Id;
-  name: string;
+  firstName: string;
+  lastName: string;
   email: string;
-  handle: string;
-  avatarColor: string;
-  role: UserRole;
+  handle?: string;
+  avatarColor?: string;
+  role?: UserRole;
 }
 
 export interface Workspace extends Timestamped {
@@ -27,11 +28,11 @@ export interface Album extends Timestamped {
   workspaceId: Id;
   title: string;
   releaseDate: string | null;
-  status: "draft" | "in-progress" | "released";
+  status: "DRAFT" | "IN_PROGRESS" | "RELEASED";
   songIds: Id[];
 }
 
-export type SongStatus = "idea" | "drafting" | "review" | "final";
+export type SongStatus = "DRAFT" | "IN_PROGRESS" | "COMPLETED" | "RELEASED" | "ARCHIVED";
 
 export interface Song extends Timestamped {
   id: Id;
