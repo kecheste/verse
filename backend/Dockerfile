@@ -4,7 +4,7 @@ RUN corepack enable
 
 FROM base AS deps
 COPY package.json yarn.lock ./
-RUN yarn install --frozen-lockfile
+RUN yarn install
 
 FROM base AS build
 COPY --from=deps /app/node_modules ./node_modules
@@ -16,6 +16,5 @@ ENV NODE_ENV=production
 COPY --from=deps /app/node_modules ./node_modules
 COPY --from=build /app/dist ./dist
 COPY package.json ./
-EXPOSE 3000
 EXPOSE 3000 3001
 CMD ["node", "dist/main"]
