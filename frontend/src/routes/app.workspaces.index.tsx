@@ -29,26 +29,28 @@ function WorkspacesPage() {
   const workspaces = data?.items ?? [];
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-8 pb-12">
       <PageHeader
-        eyebrow="Your rooms"
+        eyebrow="Directory"
         title="Workspaces"
-        description="Each workspace keeps a project's songs, albums, collaborators and tasks together."
+        description="Organize your songs, albums, and collaboration spaces in one clean dashboard."
         actions={<CreateWorkspaceDialog />}
       />
 
-      <div className="relative max-w-sm">
-        <Search
-          className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
-          aria-hidden="true"
-        />
-        <Input
-          value={search}
-          onChange={(event) => setSearch(event.target.value)}
-          placeholder="Search workspaces"
-          aria-label="Search workspaces"
-          className="pl-9"
-        />
+      <div className="flex items-center justify-between gap-4">
+        <div className="relative flex-1 max-w-md">
+          <Search
+            className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
+            aria-hidden="true"
+          />
+          <Input
+            value={search}
+            onChange={(event) => setSearch(event.target.value)}
+            placeholder="Search workspaces..."
+            aria-label="Search workspaces"
+            className="pl-9 rounded-xl border-border/60 bg-background/50"
+          />
+        </div>
       </div>
 
       {isPending ? <CardGridSkeleton /> : null}
@@ -64,28 +66,28 @@ function WorkspacesPage() {
       ) : null}
 
       {workspaces.length > 0 ? (
-        <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        <ul className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
           {workspaces.map((workspace) => (
             <li key={workspace.id}>
               <Link
                 to="/app/workspaces/$workspaceId"
                 params={{ workspaceId: workspace.id }}
-                className="surface-panel flex h-full flex-col gap-4 p-5 transition-colors hover:border-primary/40"
+                className="glass-panel hover:bg-surface/50 flex h-full flex-col gap-4 p-6 transition-all duration-300 rounded-2xl border-border/50 group"
               >
                 <div className="flex items-start gap-3">
-                  <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-primary/12 text-primary">
+                  <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary group-hover:bg-primary group-hover:text-primary-foreground transition-colors duration-300">
                     <Disc3 className="size-5" aria-hidden="true" />
                   </span>
                   <div className="min-w-0">
-                    <h2 className="truncate text-base font-semibold">{workspace.name}</h2>
+                    <h2 className="truncate text-base font-semibold group-hover:text-primary transition-colors">{workspace.name}</h2>
                     <p className="text-xs text-muted-foreground">
                       Updated {formatRelative(workspace.updatedAt)}
                     </p>
                   </div>
                 </div>
 
-                <p className="line-clamp-2 text-sm text-muted-foreground">
-                  {workspace.description}
+                <p className="line-clamp-2 text-sm text-muted-foreground leading-relaxed flex-1">
+                  {workspace.description || "No description provided."}
                 </p>
 
                 <div className="mt-auto flex items-center justify-between gap-3 pt-2">
@@ -96,19 +98,19 @@ function WorkspacesPage() {
                     </span>
                     <span className="inline-flex items-center gap-1.5">
                       <Users className="size-3.5" aria-hidden="true" />
-                      {workspace.memberIds.length}
+                      {workspace.memberIds?.length || 0}
                     </span>
                   </div>
-                  <div className="flex -space-x-2">
-                    {workspace.memberIds.slice(0, 4).map((memberId) => {
+                  <div className="flex -space-x-1.5">
+                    {(workspace.memberIds || []).slice(0, 4).map((memberId) => {
                       const member = userMap.get(memberId);
                       return (
                         <UserAvatar
                           key={memberId}
                           name={member ? `${member.firstName} ${member.lastName}` : "Member"}
                           colorKey={member?.avatarColor}
-                          size="sm"
-                          className="ring-2 ring-card"
+                          size="xs"
+                          className="ring-2 ring-background rounded-full"
                         />
                       );
                     })}

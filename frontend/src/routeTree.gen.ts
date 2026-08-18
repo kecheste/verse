@@ -11,13 +11,19 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AppRouteImport } from './routes/app'
+import { Route as DocsRouteImport } from './routes/docs'
+import { Route as FeaturesRouteImport } from './routes/features'
 import { Route as ForgotPasswordRouteImport } from './routes/forgot-password'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as RegisterRouteImport } from './routes/register'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as AppIndexRouteImport } from './routes/app.index'
+import { Route as AppMemosRouteImport } from './routes/app.memos'
 import { Route as AppProfileRouteImport } from './routes/app.profile'
 import { Route as AppSettingsRouteImport } from './routes/app.settings'
+import { Route as AppSongsRouteImport } from './routes/app.songs'
+import { Route as AppTasksRouteImport } from './routes/app.tasks'
+import { Route as AppToolkitRouteImport } from './routes/app.toolkit'
 import { Route as AppWorkspacesIndexRouteImport } from './routes/app.workspaces.index'
 import { Route as AppWorkspacesWorkspaceIdIndexRouteImport } from './routes/app.workspaces.$workspaceId.index'
 import { Route as AppWorkspacesWorkspaceIdSongsSongIdRouteImport } from './routes/app.workspaces.$workspaceId.songs.$songId'
@@ -30,6 +36,16 @@ const IndexRoute = IndexRouteImport.update({
 const AppRoute = AppRouteImport.update({
   id: '/app',
   path: '/app',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DocsRoute = DocsRouteImport.update({
+  id: '/docs',
+  path: '/docs',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const FeaturesRoute = FeaturesRouteImport.update({
+  id: '/features',
+  path: '/features',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ForgotPasswordRoute = ForgotPasswordRouteImport.update({
@@ -57,6 +73,11 @@ const AppIndexRoute = AppIndexRouteImport.update({
   path: '/',
   getParentRoute: () => AppRoute,
 } as any)
+const AppMemosRoute = AppMemosRouteImport.update({
+  id: '/memos',
+  path: '/memos',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppProfileRoute = AppProfileRouteImport.update({
   id: '/profile',
   path: '/profile',
@@ -65,6 +86,21 @@ const AppProfileRoute = AppProfileRouteImport.update({
 const AppSettingsRoute = AppSettingsRouteImport.update({
   id: '/settings',
   path: '/settings',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppSongsRoute = AppSongsRouteImport.update({
+  id: '/songs',
+  path: '/songs',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppTasksRoute = AppTasksRouteImport.update({
+  id: '/tasks',
+  path: '/tasks',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppToolkitRoute = AppToolkitRouteImport.update({
+  id: '/toolkit',
+  path: '/toolkit',
   getParentRoute: () => AppRoute,
 } as any)
 const AppWorkspacesIndexRoute = AppWorkspacesIndexRouteImport.update({
@@ -88,12 +124,18 @@ const AppWorkspacesWorkspaceIdSongsSongIdRoute =
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/app': typeof AppRouteWithChildren
+  '/docs': typeof DocsRoute
+  '/features': typeof FeaturesRoute
   '/forgot-password': typeof ForgotPasswordRoute
   '/login': typeof LoginRoute
   '/register': typeof RegisterRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/app/memos': typeof AppMemosRoute
   '/app/profile': typeof AppProfileRoute
   '/app/settings': typeof AppSettingsRoute
+  '/app/songs': typeof AppSongsRoute
+  '/app/tasks': typeof AppTasksRoute
+  '/app/toolkit': typeof AppToolkitRoute
   '/app/': typeof AppIndexRoute
   '/app/workspaces/': typeof AppWorkspacesIndexRoute
   '/app/workspaces/$workspaceId/': typeof AppWorkspacesWorkspaceIdIndexRoute
@@ -101,12 +143,18 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/docs': typeof DocsRoute
+  '/features': typeof FeaturesRoute
   '/forgot-password': typeof ForgotPasswordRoute
   '/login': typeof LoginRoute
   '/register': typeof RegisterRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/app/memos': typeof AppMemosRoute
   '/app/profile': typeof AppProfileRoute
   '/app/settings': typeof AppSettingsRoute
+  '/app/songs': typeof AppSongsRoute
+  '/app/tasks': typeof AppTasksRoute
+  '/app/toolkit': typeof AppToolkitRoute
   '/app': typeof AppIndexRoute
   '/app/workspaces': typeof AppWorkspacesIndexRoute
   '/app/workspaces/$workspaceId': typeof AppWorkspacesWorkspaceIdIndexRoute
@@ -116,12 +164,18 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/app': typeof AppRouteWithChildren
+  '/docs': typeof DocsRoute
+  '/features': typeof FeaturesRoute
   '/forgot-password': typeof ForgotPasswordRoute
   '/login': typeof LoginRoute
   '/register': typeof RegisterRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/app/memos': typeof AppMemosRoute
   '/app/profile': typeof AppProfileRoute
   '/app/settings': typeof AppSettingsRoute
+  '/app/songs': typeof AppSongsRoute
+  '/app/tasks': typeof AppTasksRoute
+  '/app/toolkit': typeof AppToolkitRoute
   '/app/': typeof AppIndexRoute
   '/app/workspaces/': typeof AppWorkspacesIndexRoute
   '/app/workspaces/$workspaceId/': typeof AppWorkspacesWorkspaceIdIndexRoute
@@ -132,12 +186,18 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/app'
+    | '/docs'
+    | '/features'
     | '/forgot-password'
     | '/login'
     | '/register'
     | '/reset-password'
+    | '/app/memos'
     | '/app/profile'
     | '/app/settings'
+    | '/app/songs'
+    | '/app/tasks'
+    | '/app/toolkit'
     | '/app/'
     | '/app/workspaces/'
     | '/app/workspaces/$workspaceId/'
@@ -145,12 +205,18 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/docs'
+    | '/features'
     | '/forgot-password'
     | '/login'
     | '/register'
     | '/reset-password'
+    | '/app/memos'
     | '/app/profile'
     | '/app/settings'
+    | '/app/songs'
+    | '/app/tasks'
+    | '/app/toolkit'
     | '/app'
     | '/app/workspaces'
     | '/app/workspaces/$workspaceId'
@@ -159,12 +225,18 @@ export interface FileRouteTypes {
     | '__root__'
     | '/'
     | '/app'
+    | '/docs'
+    | '/features'
     | '/forgot-password'
     | '/login'
     | '/register'
     | '/reset-password'
+    | '/app/memos'
     | '/app/profile'
     | '/app/settings'
+    | '/app/songs'
+    | '/app/tasks'
+    | '/app/toolkit'
     | '/app/'
     | '/app/workspaces/'
     | '/app/workspaces/$workspaceId/'
@@ -174,6 +246,8 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AppRoute: typeof AppRouteWithChildren
+  DocsRoute: typeof DocsRoute
+  FeaturesRoute: typeof FeaturesRoute
   ForgotPasswordRoute: typeof ForgotPasswordRoute
   LoginRoute: typeof LoginRoute
   RegisterRoute: typeof RegisterRoute
@@ -194,6 +268,20 @@ declare module '@tanstack/react-router' {
       path: '/app'
       fullPath: '/app'
       preLoaderRoute: typeof AppRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/docs': {
+      id: '/docs'
+      path: '/docs'
+      fullPath: '/docs'
+      preLoaderRoute: typeof DocsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/features': {
+      id: '/features'
+      path: '/features'
+      fullPath: '/features'
+      preLoaderRoute: typeof FeaturesRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/forgot-password': {
@@ -231,6 +319,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppIndexRouteImport
       parentRoute: typeof AppRoute
     }
+    '/app/memos': {
+      id: '/app/memos'
+      path: '/memos'
+      fullPath: '/app/memos'
+      preLoaderRoute: typeof AppMemosRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/app/profile': {
       id: '/app/profile'
       path: '/profile'
@@ -243,6 +338,27 @@ declare module '@tanstack/react-router' {
       path: '/settings'
       fullPath: '/app/settings'
       preLoaderRoute: typeof AppSettingsRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/app/songs': {
+      id: '/app/songs'
+      path: '/songs'
+      fullPath: '/app/songs'
+      preLoaderRoute: typeof AppSongsRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/app/tasks': {
+      id: '/app/tasks'
+      path: '/tasks'
+      fullPath: '/app/tasks'
+      preLoaderRoute: typeof AppTasksRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/app/toolkit': {
+      id: '/app/toolkit'
+      path: '/toolkit'
+      fullPath: '/app/toolkit'
+      preLoaderRoute: typeof AppToolkitRouteImport
       parentRoute: typeof AppRoute
     }
     '/app/workspaces/': {
@@ -270,8 +386,12 @@ declare module '@tanstack/react-router' {
 }
 
 interface AppRouteChildren {
+  AppMemosRoute: typeof AppMemosRoute
   AppProfileRoute: typeof AppProfileRoute
   AppSettingsRoute: typeof AppSettingsRoute
+  AppSongsRoute: typeof AppSongsRoute
+  AppTasksRoute: typeof AppTasksRoute
+  AppToolkitRoute: typeof AppToolkitRoute
   AppIndexRoute: typeof AppIndexRoute
   AppWorkspacesIndexRoute: typeof AppWorkspacesIndexRoute
   AppWorkspacesWorkspaceIdIndexRoute: typeof AppWorkspacesWorkspaceIdIndexRoute
@@ -279,8 +399,12 @@ interface AppRouteChildren {
 }
 
 const AppRouteChildren: AppRouteChildren = {
+  AppMemosRoute: AppMemosRoute,
   AppProfileRoute: AppProfileRoute,
   AppSettingsRoute: AppSettingsRoute,
+  AppSongsRoute: AppSongsRoute,
+  AppTasksRoute: AppTasksRoute,
+  AppToolkitRoute: AppToolkitRoute,
   AppIndexRoute: AppIndexRoute,
   AppWorkspacesIndexRoute: AppWorkspacesIndexRoute,
   AppWorkspacesWorkspaceIdIndexRoute: AppWorkspacesWorkspaceIdIndexRoute,
@@ -293,6 +417,8 @@ const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AppRoute: AppRouteWithChildren,
+  DocsRoute: DocsRoute,
+  FeaturesRoute: FeaturesRoute,
   ForgotPasswordRoute: ForgotPasswordRoute,
   LoginRoute: LoginRoute,
   RegisterRoute: RegisterRoute,

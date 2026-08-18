@@ -113,7 +113,7 @@
    LIGHT THEME (default)
 ───────────────────────────────────────────────────────── */
 :root {
-  --radius: 0.5rem;
+  --radius: 0.75rem;
 
   /* ── Typography ── */
   --font-family-sans: "IBM Plex Sans", "Noto Sans Variable", ui-sans-serif, system-ui, sans-serif;
@@ -359,6 +359,28 @@
     transparent 1px
   );
   background-size: 20px 20px;
+}
+
+/* Glassmorphism panel */
+@utility glass-panel {
+  background-color: color-mix(in oklab, var(--color-surface) 50%, transparent);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid color-mix(in oklab, var(--color-border) 40%, transparent);
+  border-radius: var(--radius-lg);
+  box-shadow: 0 4px 30px rgba(0, 0, 0, 0.1);
+}
+
+/* Background blob animations */
+@keyframes blob-float {
+  0% { transform: translate(0px, 0px) scale(1); }
+  33% { transform: translate(30px, -50px) scale(1.1); }
+  66% { transform: translate(-20px, 20px) scale(0.9); }
+  100% { transform: translate(0px, 0px) scale(1); }
+}
+
+@utility animate-blob {
+  animation: blob-float 10s infinite alternate cubic-bezier(0.45, 0.05, 0.55, 0.95);
 }
 
 /* ─────────────────────────────────────────────────────────

@@ -15,7 +15,8 @@ import { useState, useRef, useEffect, useCallback } from "react";
 import { useCanvasStore } from "../canvas-store";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
-import { Edit3, Check } from "lucide-react";
+import { Edit3, Check, Sparkles } from "lucide-react";
+import { Input } from "@/components/ui/input";
 import { ChordSymbol, ScaleDegree } from "@/components/music/primitives";
 import { parseKey, buildChord, analyseChord } from "@/music/theory";
 import {
@@ -113,6 +114,23 @@ export function LyricsEditor() {
   const [textValue, setTextValue] = useState("");
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
+  const [rhymesList, setRhymesList] = useState<any[]>([]);
+  const [rhymesLoading, setRhymesLoading] = useState(false);
+
+  const handleSearchRhymes = async (word: string) => {
+    if (!word.trim()) return;
+    setRhymesLoading(true);
+    try {
+      const res = await fetch(`https://api.datamuse.com/words?rel_rhy=${encodeURIComponent(word)}`);
+      const data = await res.json();
+      setRhymesList(data.slice(0, 24));
+    } catch (e) {
+      console.error(e);
+    } finally {
+      setRhymesLoading(false);
+    }
+  };
+
   // ── Edit mode helpers ──────────────────────────────────
 
   const getRawText = useCallback(() => {
@@ -180,7 +198,7 @@ export function LyricsEditor() {
   // ── RENDER ─────────────────────────────────────────────
 
   return (
-    <div className="surface-panel p-5 min-h-[500px] flex flex-col gap-4">
+    <div className="surface-panel p-5 h-full min-h-0 flex flex-col gap-4">
       {/* Header */}
       <div className="flex items-center justify-between border-b border-border pb-3">
         <h2 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">
@@ -206,19 +224,74 @@ export function LyricsEditor() {
 
       {/* Edit mode */}
       {isEditing ? (
-        <div className="flex-1 flex flex-col gap-2">
+        <div className="flex-1 flex flex-col gap-3 min-h-0">
           <Textarea
             ref={textareaRef}
             value={textValue}
             onChange={(e) => setTextValue(e.target.value)}
-            className="flex-1 min-h-[400px] resize-none font-mono text-sm leading-7 p-4"
+            className="flex-1 min-h-0 resize-none font-mono text-sm leading-7 p-4 bg-background/50 border-border/50 rounded-xl"
             placeholder={
               "Type your lyrics here.\n\nUse [Section Name] headers like [Verse 1] or [Chorus] to define structure.\n\nExample:\n\n[Verse 1]\nI waited for you in the rain\n\n[Chorus]\nCome back to me"
             }
             spellCheck
           />
+
+          {/* Integrated Rhymes Finder */}
+          <div className="border border-border/40 p-4 rounded-xl bg-accent/5 space-y-3 shrink-0">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-semibold text-foreground flex items-center gap-1.5">
+                <Sparkles className="size-3.5 text-primary" /> Integrated Rhymes Lookup
+              </span>
+            </div>
+            <div className="flex gap-2">
+              <Input
+                id="rhyme-input"
+                placeholder="Type a word (e.g. rain, blue)..."
+                className="h-8 text-xs rounded-lg bg-background/50 border-border/50"
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") {
+                    e.preventDefault();
+                    handleSearchRhymes((e.target as HTMLInputElement).value);
+                  }
+                }}
+              />
+              <Button
+                type="button"
+                size="sm"
+                className="h-8 text-xs rounded-lg px-4"
+                onClick={() => {
+                  const val = (document.getElementById("rhyme-input") as HTMLInputElement)?.value;
+                  handleSearchRhymes(val);
+                }}
+              >
+                Find
+              </Button>
+            </div>
+            {rhymesLoading && <div className="text-[11px] text-muted-foreground animate-pulse">Searching rhymes...</div>}
+            {rhymesList.length > 0 && (
+              <div className="space-y-1.5">
+                <span className="text-[10px] font-semibold text-muted-foreground uppercase">Matches:</span>
+                <div className="flex flex-wrap gap-1.5 max-h-24 overflow-y-auto pr-1">
+                  {rhymesList.map((r: any, idx: number) => (
+                    <button
+                      key={idx}
+                      type="button"
+                      className="text-[11px] font-mono bg-background hover:bg-primary/10 border border-border/60 hover:border-primary hover:text-primary px-2 py-0.5 rounded cursor-pointer transition-all focus:outline-none"
+                      onClick={() => {
+                        setTextValue((prev) => prev + " " + r.word);
+                      }}
+                      title="Click to insert"
+                    >
+                      {r.word}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+
           <p className="text-[11px] text-muted-foreground/50">
-            ⌘S / Ctrl+S to save · Section headers: [Verse 1], [Chorus], [Bridge]
+            * Changes are saved instantly when you click Done.
           </p>
         </div>
       ) : (
@@ -301,10 +374,16 @@ export function LyricsEditor() {
 
                       {/* Lyric syllable row */}
                       <div
-                        className="lyric-line flex flex-wrap items-baseline leading-relaxed"
+                        className="lyric-line flex flex-wrap items-baseline leading-relaxed gap-x-2"
                         role="group"
                         aria-label={`Lyric line: ${line.rawText}`}
                       >
+                        <span
+                          className="text-[9px] font-mono font-bold text-muted-foreground/45 bg-accent/40 px-1.5 py-0.5 rounded select-none shrink-0"
+                          title="Syllables in line"
+                        >
+                          {line.words.reduce((sum, w) => sum + (w.syllables?.length || 0), 0)}
+                        </span>
                         {line.words.map((word, wIdx) => {
                           const enriched = enrichWordWithStress(word);
 

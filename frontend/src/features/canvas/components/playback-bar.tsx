@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Play, Pause, Square, Repeat, Music, Clock } from "lucide-react";
 import { usePlaybackStore } from "@/features/playback/playback-store";
 import { useCanvasStore } from "../canvas-store";
@@ -8,6 +8,15 @@ import {
   KeySignatureBadge,
   TimeSignatureDisplay,
 } from "@/components/music/primitives";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+  DialogFooter,
+} from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
 
 export function PlaybackBar() {
   const {
@@ -30,6 +39,9 @@ export function PlaybackBar() {
   } = usePlaybackStore();
 
   const { musicalDocument } = useCanvasStore();
+  
+  const [bpmOpen, setBpmOpen] = useState(false);
+  const [tempBpm, setTempBpm] = useState(tempo.toString());
 
   const animationFrameRef = useRef<number | null>(null);
   const lastTimeRef = useRef<number | null>(null);
@@ -218,11 +230,8 @@ export function PlaybackBar() {
         <TempoIndicator
           bpm={tempo}
           onClick={() => {
-            const res = prompt("Enter new tempo (BPM):", tempo.toString());
-            if (res) {
-              const val = parseInt(res, 10);
-              if (!isNaN(val) && val > 20 && val < 300) setTempo(val);
-            }
+            setTempBpm(tempo.toString());
+            setBpmOpen(true);
           }}
         />
 
@@ -230,6 +239,54 @@ export function PlaybackBar() {
           musicalKey={`${musicalDocument.keySignature?.root ?? "C"} ${musicalDocument.keySignature?.scale ?? "major"}`}
         />
       </div>
+
+      <Dialog open={bpmOpen} onOpenChange={setBpmOpen}>
+        <DialogContent className="max-w-[320px] rounded-2xl">
+          <DialogHeader>
+            <DialogTitle>Adjust Tempo</DialogTitle>
+            <DialogDescription>
+              Enter a new BPM value between 20 and 300.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="py-4">
+            <Input
+              type="number"
+              min={20}
+              max={300}
+              value={tempBpm}
+              onChange={(e) => setTempBpm(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") {
+                  const val = parseInt(tempBpm, 10);
+                  if (!isNaN(val) && val >= 20 && val <= 300) {
+                    setTempo(val);
+                    setBpmOpen(false);
+                  }
+                }
+              }}
+              className="text-center font-mono text-lg"
+              autoFocus
+            />
+          </div>
+          <DialogFooter className="flex-row gap-2 justify-end">
+            <Button variant="ghost" size="sm" onClick={() => setBpmOpen(false)}>
+              Cancel
+            </Button>
+            <Button
+              size="sm"
+              onClick={() => {
+                const val = parseInt(tempBpm, 10);
+                if (!isNaN(val) && val >= 20 && val <= 300) {
+                  setTempo(val);
+                  setBpmOpen(false);
+                }
+              }}
+            >
+              Save
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

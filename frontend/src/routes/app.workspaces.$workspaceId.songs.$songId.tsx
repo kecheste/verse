@@ -48,6 +48,7 @@ import {
   useToggleTask,
   useUpdateSong,
   useUpdateDocument,
+  useCreateAudioIdea,
 } from "@/features/songs/hooks/use-songs";
 import { useUserMap } from "@/features/profile/hooks/use-users";
 
@@ -77,6 +78,7 @@ function SongDetailPage() {
   const updateSong = useUpdateSong(workspaceId, songId);
   const updateDocument = useUpdateDocument(workspaceId, songId);
   const toggleTask = useToggleTask(workspaceId, songId);
+  const createAudioIdea = useCreateAudioIdea(workspaceId, songId);
 
   // Canvas State Store
   const {
@@ -261,7 +263,7 @@ function SongDetailPage() {
   const current = song.data;
 
   return (
-    <div className={`song-canvas flex flex-col gap-0 min-h-screen ${focusMode ? "px-0" : ""}`}>
+    <div className={`song-canvas flex flex-col gap-0 h-full w-full overflow-hidden ${focusMode ? "px-0" : ""}`}>
       {/* 1. Navigator Header */}
       {!focusMode && (
         <header className="flex items-center justify-between px-4 py-3 border-b border-border bg-surface shrink-0">
@@ -408,7 +410,7 @@ function SongDetailPage() {
       {/* 3 & 4. Left Workspace + Right Inspector Grid */}
       <div className="flex-1 grid gap-4 p-4 lg:grid-cols-[minmax(0,1fr)_340px] overflow-hidden bg-background/50 grid-noise">
         {/* Left Workspace */}
-        <section className="flex flex-col gap-4 overflow-y-auto">
+        <section className="flex flex-col gap-4 overflow-hidden h-full min-h-0">
           {activeMode === "song-map" ? (
             <SongMap />
           ) : activeMode === "lead-sheet" ? (
@@ -418,11 +420,11 @@ function SongDetailPage() {
           ) : activeMode !== "melody" ? (
             <LyricsEditor />
           ) : (
-            <div className="flex flex-col h-full gap-4">
-              <div className="flex-1 min-h-[300px]">
+            <div className="flex flex-col h-full gap-4 min-h-0">
+              <div className="flex-1 min-h-0">
                 <LyricsEditor />
               </div>
-              <div className="flex-1 min-h-[300px]">
+              <div className="flex-1 min-h-0">
                 <BeatGrid />
               </div>
             </div>
@@ -438,6 +440,9 @@ function SongDetailPage() {
               userMap={userMap}
               tasksList={tasks.data || []}
               splitSheetData={splitSheet.data}
+              audioIdeas={audio.data || []}
+              songSections={musicalDocument.sections}
+              onCreateAudioIdea={(input) => createAudioIdea.mutate(input)}
               onUpdateStatus={(status) => updateSong.mutate({ status })}
               onToggleTask={(taskId, done) => toggleTask.mutate({ taskId, done })}
             />

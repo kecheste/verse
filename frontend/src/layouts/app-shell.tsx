@@ -11,6 +11,10 @@ import {
   Search,
   Settings,
   User as UserIcon,
+  Mic2,
+  CheckSquare,
+  Wrench,
+  Music
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -34,7 +38,12 @@ import { useAuthStore } from "@/features/auth/store/auth-store";
 import { useCurrentUser, useLogout } from "@/features/auth/hooks/use-auth";
 
 const PRIMARY_LINKS = [
-  { to: "/app/workspaces", label: "Workspaces", icon: LayoutGrid },
+  { to: "/app", label: "Dashboard", icon: LayoutGrid },
+  { to: "/app/workspaces", label: "Workspaces", icon: Disc3 },
+  { to: "/app/songs", label: "Songs Library", icon: Music },
+  { to: "/app/memos", label: "Voice Memos", icon: Mic2 },
+  { to: "/app/tasks", label: "Tasks Board", icon: CheckSquare },
+  { to: "/app/toolkit", label: "Creator Toolkit", icon: Wrench },
   { to: "/app/profile", label: "Profile", icon: UserIcon },
   { to: "/app/settings", label: "Settings", icon: Settings },
 ] as const;
@@ -251,8 +260,16 @@ export function AppShell() {
           </div>
         </header>
 
-        <main id="main-content" className="flex-1 px-4 py-8 md:px-8 lg:px-10">
-          <div className="mx-auto w-full max-w-6xl">
+        <main
+          id="main-content"
+          className={cn(
+            "flex-1 min-w-0",
+            pathname.includes("/songs/")
+              ? "h-[calc(100dvh-56px)] overflow-hidden p-0"
+              : "px-4 py-8 md:px-8 lg:px-10"
+          )}
+        >
+          <div className={cn("mx-auto w-full", pathname.includes("/songs/") && "h-full flex flex-col")}>
             <Outlet />
           </div>
         </main>

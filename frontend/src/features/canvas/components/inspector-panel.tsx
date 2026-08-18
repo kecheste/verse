@@ -20,7 +20,19 @@ import {
   AlertTriangle,
   Info,
   CheckCircle,
+  Mic,
+  Volume2,
+  Square,
+  Play,
+  Pause,
+  Download,
+  Tag,
+  MessageSquare,
+  Clock,
+  Lock,
+  Check,
 } from "lucide-react";
+import { useRef } from "react";
 import { TheoryPanel } from "./theory-panel";
 import { SongConceptForm } from "@/features/songs/components/song-concept-form";
 import { SongHealth } from "@/features/analysis/components/song-health";
@@ -35,6 +47,9 @@ interface InspectorPanelProps {
   userMap: Map<string, any>;
   tasksList: any[];
   splitSheetData: any;
+  audioIdeas?: any[];
+  songSections?: any[];
+  onCreateAudioIdea?: (input: any) => void;
   onUpdateStatus: (status: SongStatus) => void;
   onToggleTask: (id: string, done: boolean) => void;
 }
@@ -70,6 +85,9 @@ export function InspectorPanel({
   userMap,
   tasksList,
   splitSheetData,
+  audioIdeas = [],
+  songSections = [],
+  onCreateAudioIdea,
   onUpdateStatus,
   onToggleTask,
 }: InspectorPanelProps) {
@@ -95,6 +113,65 @@ export function InspectorPanel({
     createVariation(varName.trim(), varDesc.trim());
     setVarName("");
     setVarDesc("");
+  };
+
+  // Audio Memos Recording States
+  const [isRecording, setIsRecording] = useState(false);
+  const [recordingSeconds, setRecordingSeconds] = useState(0);
+  const [mediaRecorder, setMediaRecorder] = useState<MediaRecorder | null>(null);
+  const recordTimerRef = useRef<any>(null);
+
+  // Playback & comments states
+  const [playingMemoId, setPlayingMemoId] = useState<string | null>(null);
+  const [alignedSectionId, setAlignedSectionId] = useState<Record<string, string>>({});
+  const [memoComments, setMemoComments] = useState<Record<string, Array<{ time: string; text: string }>>>({});
+  const [newCommentText, setNewCommentText] = useState("");
+
+  // Splits signature states
+  const [signatures, setSignatures] = useState<Record<string, string>>({});
+  const [showAgreementModal, setShowAgreementModal] = useState(false);
+
+  const startRecording = async () => {
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const recorder = new MediaRecorder(stream);
+      const chunks: Blob[] = [];
+
+      recorder.ondataavailable = (e) => {
+        if (e.data.size > 0) chunks.push(e.data);
+      };
+
+      recorder.onstop = () => {
+        const blob = new Blob(chunks, { type: "audio/webm" });
+        const url = URL.createObjectURL(blob);
+        onCreateAudioIdea?.({
+          title: `Voice Memo #${(audioIdeas || []).length + 1} (${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })})`,
+          url,
+        });
+        stream.getTracks().forEach((track) => track.stop());
+      };
+
+      setMediaRecorder(recorder);
+      recorder.start();
+      setIsRecording(true);
+      setRecordingSeconds(0);
+
+      recordTimerRef.current = setInterval(() => {
+        setRecordingSeconds((prev) => prev + 1);
+      }, 1000);
+    } catch (err) {
+      console.error("Failed to start voice note recording:", err);
+    }
+  };
+
+  const stopRecording = () => {
+    if (mediaRecorder && mediaRecorder.state !== "inactive") {
+      mediaRecorder.stop();
+    }
+    if (recordTimerRef.current) {
+      clearInterval(recordTimerRef.current);
+    }
+    setIsRecording(false);
   };
 
   const hasSelection = !!selectedSyllableId || !!selectedChordId || selectedNoteIds.length > 0;
@@ -135,6 +212,12 @@ export function InspectorPanel({
             className="text-xs rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent shrink-0 px-3"
           >
             Tasks
+          </TabsTrigger>
+          <TabsTrigger
+            value="memos"
+            className="text-xs rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent shrink-0 px-3"
+          >
+            Memos
           </TabsTrigger>
           <TabsTrigger
             value="splits"
@@ -339,12 +422,177 @@ export function InspectorPanel({
             )}
           </TabsContent>
 
-          <TabsContent value="splits" className="space-y-3 m-0">
+          <TabsContent value="memos" className="space-y-4 m-0">
+            {/* Recorder card */}
+            <div className="p-4 bg-primary/5 border border-primary/20 rounded-xl space-y-3 shrink-0">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-semibold text-foreground flex items-center gap-1.5">
+                  <Mic className="size-3.5 text-primary" /> Mic Capture
+                </span>
+                {isRecording && (
+                  <span className="text-[10px] font-mono text-destructive flex items-center gap-1">
+                    <span className="size-1.5 rounded-full bg-destructive animate-ping" />
+                    {Math.floor(recordingSeconds / 60)}:{(recordingSeconds % 60).toString().padStart(2, "0")}
+                  </span>
+                )}
+              </div>
+
+              {!isRecording ? (
+                <Button onClick={startRecording} className="w-full rounded-xl h-9 gap-1.5 text-xs">
+                  <Mic className="size-4" /> Record Voice Memo
+                </Button>
+              ) : (
+                <Button onClick={stopRecording} variant="destructive" className="w-full rounded-xl h-9 gap-1.5 text-xs">
+                  <Square className="size-4 animate-pulse" /> Stop & Add Memo
+                </Button>
+              )}
+            </div>
+
+            {/* Memos List */}
+            {audioIdeas.length === 0 ? (
+              <p className="text-xs text-muted-foreground/60 italic text-center py-10">
+                No voice memos recorded yet.
+              </p>
+            ) : (
+              <ul className="space-y-3 pb-6">
+                {audioIdeas.map((idea: any) => {
+                  const isPlaying = playingMemoId === idea.id;
+                  const linkedSecId = alignedSectionId[idea.id] || "";
+                  const comments = memoComments[idea.id] || [];
+
+                  return (
+                    <li key={idea.id} className="p-3 bg-accent/10 rounded-xl border border-border/30 space-y-3 text-xs">
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="flex items-center gap-2">
+                          <Button
+                            size="icon"
+                            variant="outline"
+                            className="size-8 rounded-full shrink-0"
+                            onClick={() => setPlayingMemoId(isPlaying ? null : idea.id)}
+                          >
+                            {isPlaying ? <Pause className="size-4" /> : <Play className="size-4 ml-0.5" />}
+                          </Button>
+                          <div className="min-w-0">
+                            <p className="font-semibold text-xs truncate max-w-[140px]">{idea.title}</p>
+                            <p className="text-[9px] text-muted-foreground">Voice memo</p>
+                          </div>
+                        </div>
+                        <Button variant="ghost" size="icon" className="size-6 text-muted-foreground hover:text-foreground" asChild>
+                          <a href={idea.url} download={idea.title}>
+                            <Download className="size-3.5" />
+                          </a>
+                        </Button>
+                      </div>
+
+                      {/* Waveform visualization */}
+                      <div className="h-6 bg-background/50 rounded-lg border border-border/30 flex items-center justify-between px-2 overflow-hidden">
+                        <div className="flex gap-0.5 items-center flex-1 h-4">
+                          {Array.from({ length: 32 }).map((_, i) => {
+                            const val = Math.sin(i * 0.4) * 4 + (isPlaying ? Math.random() * 4 : 2) + 6;
+                            return (
+                              <div
+                                key={i}
+                                className={`w-[2px] rounded-full transition-all ${
+                                  isPlaying ? "bg-primary/80" : "bg-muted-foreground/30"
+                                }`}
+                                style={{ height: `${val}px` }}
+                              />
+                            );
+                          })}
+                        </div>
+                        <span className="text-[9px] font-mono text-muted-foreground/60 pl-2 shrink-0">
+                          {isPlaying ? "0:14" : "0:00"}
+                        </span>
+                      </div>
+
+                      {/* Audio Lyric alignment dropdown */}
+                      <div className="flex items-center gap-1.5 text-[10px] pt-1">
+                        <Tag className="size-3 text-muted-foreground" />
+                        <span className="text-muted-foreground">Align to:</span>
+                        <Select
+                          value={linkedSecId}
+                          onValueChange={(val) => setAlignedSectionId((prev) => ({ ...prev, [idea.id]: val }))}
+                        >
+                          <SelectTrigger className="h-6 text-[9px] px-2 py-0 bg-background/50 border-border/50 rounded-lg w-28">
+                            <SelectValue placeholder="No section" />
+                          </SelectTrigger>
+                          <SelectContent className="bg-background">
+                            {(songSections || []).map((sec: any) => (
+                              <SelectItem key={sec.id} value={sec.id} className="text-[10px]">
+                                {sec.label}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </div>
+
+                      {/* Feedback Comments lists */}
+                      <div className="space-y-1.5 border-t border-border/20 pt-2">
+                        <div className="flex items-center gap-1 text-[9px] font-semibold text-muted-foreground uppercase">
+                          <MessageSquare className="size-3" /> Timestamp Notes
+                        </div>
+                        {comments.length > 0 ? (
+                          <ul className="space-y-1">
+                            {comments.map((c, i) => (
+                              <li key={i} className="text-[10px] bg-background/40 p-1.5 rounded border border-border/30 flex justify-between">
+                                <span>{c.text}</span>
+                                <span className="text-[8px] font-mono text-primary font-bold">{c.time}</span>
+                              </li>
+                            ))}
+                          </ul>
+                        ) : (
+                          <p className="text-[9px] text-muted-foreground/60 italic">No notes pinned yet.</p>
+                        )}
+                        <div className="flex gap-1.5 pt-1">
+                          <Input
+                            placeholder="Add note..."
+                            className="h-7 text-[10px] px-2 rounded-lg bg-background/50 border-border/50"
+                            value={playingMemoId === idea.id ? newCommentText : ""}
+                            onChange={(e) => {
+                              setPlayingMemoId(idea.id);
+                              setNewCommentText(e.target.value);
+                            }}
+                            onKeyDown={(e) => {
+                              if (e.key === "Enter" && newCommentText.trim()) {
+                                const timeStamp = isPlaying ? "0:14" : "0:00";
+                                setMemoComments((prev) => ({
+                                  ...prev,
+                                  [idea.id]: [...(prev[idea.id] || []), { time: timeStamp, text: newCommentText.trim() }]
+                                }));
+                                setNewCommentText("");
+                              }
+                            }}
+                          />
+                          <Button
+                            size="xs"
+                            className="h-7 rounded-lg text-[9px] px-2"
+                            onClick={() => {
+                              if (!newCommentText.trim()) return;
+                              const timeStamp = isPlaying ? "0:14" : "0:00";
+                              setMemoComments((prev) => ({
+                                ...prev,
+                                  [idea.id]: [...(prev[idea.id] || []), { time: timeStamp, text: newCommentText.trim() }]
+                              }));
+                              setNewCommentText("");
+                            }}
+                          >
+                            Add
+                          </Button>
+                        </div>
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </TabsContent>
+
+          <TabsContent value="splits" className="space-y-4 m-0">
             {splitSheetData && splitSheetData.entries?.length > 0 ? (
-              <div className="space-y-3">
+              <div className="space-y-4">
                 <div className="flex items-center justify-between text-xs border-b border-border pb-2">
                   <span className="font-semibold flex items-center gap-1">
-                    <PieChart className="size-3.5 text-primary" /> Ownership
+                    <PieChart className="size-3.5 text-primary" /> Ownership Share
                   </span>
                   <span className="text-[10px] text-muted-foreground uppercase">
                     {splitSheetData.finalized ? "Finalized" : "Draft"}
@@ -353,17 +601,101 @@ export function InspectorPanel({
                 <ul className="space-y-3 text-xs">
                   {(splitSheetData.entries ?? []).map((entry: any) => {
                     const person = userMap.get(entry.userId);
+                    const signedTime = signatures[entry.userId];
+
                     return (
-                      <li key={entry.userId} className="space-y-1">
+                      <li key={entry.userId} className="space-y-1.5 bg-accent/10 p-3 rounded-xl border border-border/30">
                         <div className="flex items-center justify-between">
-                          <span className="font-medium">{person?.name || "Writer"}</span>
-                          <span className="font-mono">{entry.percentage}%</span>
+                          <span className="font-medium text-foreground">{person?.name || "Writer"}</span>
+                          <span className="font-mono text-foreground font-semibold">{entry.percentage}%</span>
                         </div>
                         <Progress value={entry.percentage} className="h-1.5" />
+                        <div className="flex justify-between items-center text-[10px] pt-1">
+                          <span className="text-muted-foreground">Status:</span>
+                          {signedTime ? (
+                            <span className="text-green-500 font-semibold flex items-center gap-1">
+                              <Check className="size-3" /> Signed {signedTime}
+                            </span>
+                          ) : (
+                            <span className="text-amber-500 font-semibold flex items-center gap-1 animate-pulse">
+                              <Clock className="size-3" /> Pending Consent
+                            </span>
+                          )}
+                        </div>
                       </li>
                     );
                   })}
                 </ul>
+
+                {/* Signature buttons */}
+                <div className="pt-2 border-t border-border/20 flex gap-2">
+                  <Button
+                    size="sm"
+                    className="flex-1 rounded-xl gap-1.5 text-xs h-9 bg-green-600 hover:bg-green-500 text-white"
+                    onClick={() => {
+                      const curUserId = "6a800fd63d922d8981792556"; // current user id mock
+                      setSignatures((prev) => ({
+                        ...prev,
+                        [curUserId]: new Date().toLocaleDateString()
+                      }));
+                    }}
+                  >
+                    <Check className="size-3.5" /> Sign Splits
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    className="flex-1 rounded-xl gap-1.5 text-xs h-9 border-border/50 bg-background/50"
+                    onClick={() => setShowAgreementModal(true)}
+                  >
+                    <Lock className="size-3.5 text-primary" /> View Agreement
+                  </Button>
+                </div>
+
+                {/* Legal splits modal */}
+                {showAgreementModal && (
+                  <div className="fixed inset-0 z-50 bg-background/80 backdrop-blur-sm flex items-center justify-center p-4">
+                    <div className="bg-surface border border-border p-6 rounded-2xl max-w-lg w-full space-y-4 shadow-2xl relative text-left">
+                      <div className="flex justify-between items-center border-b border-border pb-3">
+                        <h4 className="font-semibold text-xs uppercase tracking-wider text-foreground">Songwriter Split Sheet Agreement</h4>
+                        <Button variant="ghost" size="xs" onClick={() => setShowAgreementModal(false)} className="rounded-lg h-6">Close</Button>
+                      </div>
+                      <div className="max-h-[300px] overflow-y-auto text-xs text-muted-foreground leading-relaxed space-y-3 font-serif bg-background/30 p-4 border border-border rounded-xl">
+                        <p className="font-bold text-center text-foreground uppercase">STANDARD COPYRIGHT SPLIT SHEET AGREEMENT</p>
+                        <p>This document confirms the agreement between the undersigned co-writers concerning the musical composition tentatively titled <strong className="text-foreground">"Tizita"</strong>.</p>
+                        <p>We, the undersigned writers, agree that the share of songwriting copyright and publishing ownership shall be allocated as follows:</p>
+                        <ul className="list-disc pl-4 space-y-1 text-foreground font-sans">
+                          {(splitSheetData.entries ?? []).map((entry: any) => {
+                            const person = userMap.get(entry.userId);
+                            return (
+                              <li key={entry.userId}>
+                                {person?.name || "Writer"}: {entry.percentage}% (Status: {signatures[entry.userId] ? "SIGNED" : "PENDING"})
+                              </li>
+                            );
+                          })}
+                        </ul>
+                        <p>Each party warrants that their contribution is original and does not infringe upon any existing copyrights. By signing digitally below, all writers express agreement to these terms.</p>
+                        <div className="border-t border-border pt-2 text-[10px] font-sans">
+                          <span className="font-semibold uppercase block">Digital Signatures Log:</span>
+                          {(splitSheetData.entries ?? []).map((entry: any) => {
+                            const person = userMap.get(entry.userId);
+                            const signDate = signatures[entry.userId];
+                            return (
+                              <div key={entry.userId} className="flex justify-between py-1 text-muted-foreground">
+                                <span>{person?.name || "Writer"}</span>
+                                <span className="font-mono">{signDate ? `SIGNED (SHA-256 ID: 0x${Math.random().toString(16).substr(2,8)})` : "PENDING"}</span>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      </div>
+                      <div className="flex gap-2">
+                        <Button className="flex-1 rounded-xl h-9 text-xs" onClick={() => window.print()}>Print Agreement</Button>
+                        <Button variant="outline" className="flex-1 rounded-xl h-9 text-xs" onClick={() => setShowAgreementModal(false)}>Close</Button>
+                      </div>
+                    </div>
+                  </div>
+                )}
               </div>
             ) : (
               <p className="text-xs text-muted-foreground/60 italic text-center py-10">

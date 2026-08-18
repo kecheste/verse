@@ -67,7 +67,7 @@ export function BeatGrid() {
   };
 
   return (
-    <div className="surface-panel p-5 flex flex-col gap-4 overflow-hidden h-full min-h-[300px]">
+    <div className="surface-panel p-5 flex flex-col gap-4 overflow-hidden h-full min-h-0">
       <div className="flex items-center justify-between border-b border-border pb-3">
         <h2 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">
           Beat Grid
